@@ -39,7 +39,7 @@ class AddReminderActivity : AppCompatActivity() {
         val types = arrayOf("Service", "Insurance", "License", "Emission Test")
         spinnerType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, types)
 
-        // Load vehicles from Firebase
+
         loadUserVehicles()
 
 

@@ -31,11 +31,11 @@ class Onboard3Activity : AppCompatActivity() {
 
         getStartedButton.setOnClickListener {
 
-            // 2. 🟢 UserSelectionActivity වෙත යොමු වන පරිදි Intent එක වෙනස් කිරීම
+
             val intent = Intent(this, UserSelectionActivity::class.java)
             startActivity(intent)
 
-            // finishAffinity() මගින් සියලුම පෙර Activities (Onboarding screens) වසා දමයි
+
             finishAffinity()
         }
     }

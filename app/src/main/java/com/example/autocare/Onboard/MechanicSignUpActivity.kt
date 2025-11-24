@@ -8,13 +8,13 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import com.example.autocare.R
+import com.example.autocare.R // R.layout.activity_mechanic_sign_up
+ import com.example.autocare.Onboard.MechanicSignUpActivity
+ import com.example.autocare.Onboard.MapPickerActivity
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Locale
-
-
 
 class MechanicSignUpActivity : AppCompatActivity() {
 
@@ -33,6 +33,7 @@ class MechanicSignUpActivity : AppCompatActivity() {
     private var selectedLongitude: Double? = null
 
 
+    // Location Picker Activity Result Launcher
     private val locationPickerLauncher: ActivityResultLauncher<Intent> = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -46,7 +47,8 @@ class MechanicSignUpActivity : AppCompatActivity() {
                 selectedLatitude = lat
                 selectedLongitude = lon
 
-                val locationText = String.format(Locale.US, "%.4f, %.4f", lat, lon)
+                // Location text field එක update කිරීම
+                val locationText = String.format(Locale.US, "Lat: %.4f, Lon: %.4f", lat, lon)
                 locationEditText.setText(locationText)
             } else {
                 Toast.makeText(this, "Location selection failed. Please try again.", Toast.LENGTH_SHORT).show()
@@ -65,7 +67,6 @@ class MechanicSignUpActivity : AppCompatActivity() {
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
 
-        // Initialize Views
         emailEditText = findViewById(R.id.editTextEmailMech)
         passwordEditText = findViewById(R.id.editTextPasswordMech)
         garageNameEditText = findViewById(R.id.editTextGarageName)
@@ -79,20 +80,16 @@ class MechanicSignUpActivity : AppCompatActivity() {
             registerMechanic()
         }
 
-
         selectLocationButton.setOnClickListener {
-            val intent = Intent(this, MapPickerActivity::class.java)
-            locationPickerLauncher.launch(intent) // ✅ MapPickerActivity එක launch කිරීම
+            val intent = Intent(this, MapPickerActivity::class.java) // 🛑 MapPickerActivity
+            locationPickerLauncher.launch(intent)
         }
-
 
         locationEditText.keyListener = null
         locationEditText.isFocusable = false
 
-        // Login Link
         loginLink.setOnClickListener {
-            // Replace with your actual Login Activity if different
-            val intent = Intent(this, MechanicLoginActivity::class.java)
+            val intent = Intent(this, MechanicLoginActivity::class.java) // 🛑 MechanicLoginActivity
             startActivity(intent)
             finish()
         }
@@ -119,11 +116,13 @@ class MechanicSignUpActivity : AppCompatActivity() {
             return
         }
 
+        // Firebase Authentication හරහා user create කිරීම
         auth.createUserWithEmailAndPassword(email, password)
             .addOnCompleteListener(this) { task ->
                 if (task.isSuccessful) {
                     val user = auth.currentUser
                     user?.let {
+                        // Auth සාර්ථක වූ පසු, Firestore වෙත දත්ත save කරන්න
                         saveMechanicDetailsToFirestore(it.uid, email, garageName, selectedLatitude!!, selectedLongitude!!, contactNumber)
                     }
                 } else {
@@ -140,22 +139,25 @@ class MechanicSignUpActivity : AppCompatActivity() {
             "latitude" to latitude,
             "longitude" to longitude,
             "rating" to 0.0,
-            "contact" to contact
+            "contact" to contact,
+            "isListed" to false // Sign Up වන අය Map එකේ නොපෙන්වයි
         )
 
+        // Firestore හි mechanics collection එකේ document එකක් ලෙස save කිරීම
         db.collection("mechanics").document(uid)
             .set(mechanic)
             .addOnSuccessListener {
+
                 Toast.makeText(this, "Garage registration successful. Please log in.", Toast.LENGTH_SHORT).show()
 
-                // Replace with your actual Login Activity if different
                 val intent = Intent(this, MechanicLoginActivity::class.java)
                 startActivity(intent)
                 finish()
             }
             .addOnFailureListener { e ->
+
                 Toast.makeText(this, "Database error: ${e.message}", Toast.LENGTH_LONG).show()
-                auth.currentUser?.delete()
+
             }
     }
 }

@@ -1,0 +1,33 @@
+Index: app/src/main/java/com/example/autocare/ChatBoxActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.autocare\r\n\r\nimport android.os.Bundle\r\nimport android.view.Gravity\r\nimport android.view.View\r\nimport android.widget.EditText\r\nimport android.widget.ImageButton\r\nimport android.widget.ImageView\r\nimport android.widget.LinearLayout\r\nimport android.widget.ScrollView\r\nimport android.widget.TextView\r\nimport androidx.appcompat.app.AppCompatActivity\r\n\r\nclass ChatBoxActivity : AppCompatActivity() {\r\n\r\n\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/autocare/ChatBoxActivity.kt b/app/src/main/java/com/example/autocare/ChatBoxActivity.kt
+--- a/app/src/main/java/com/example/autocare/ChatBoxActivity.kt	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/java/com/example/autocare/ChatBoxActivity.kt	(date 1763989209840)
+@@ -1,17 +1,6 @@
+-package com.example.autocare
++package com.example.autocare.adapters
+ 
+-import android.os.Bundle
+-import android.view.Gravity
+-import android.view.View
+-import android.widget.EditText
+-import android.widget.ImageButton
+-import android.widget.ImageView
+-import android.widget.LinearLayout
+-import android.widget.ScrollView
+-import android.widget.TextView
+-import androidx.appcompat.app.AppCompatActivity
+ 
+-class ChatBoxActivity : AppCompatActivity() {
+ 
+-
+-}
+\ No newline at end of file
++class ChatAdapter(
++)
+\ No newline at end of file

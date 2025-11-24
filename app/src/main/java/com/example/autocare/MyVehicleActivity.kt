@@ -25,7 +25,7 @@ class MyVehicleActivity : AppCompatActivity() {
 
         vehicleList = ArrayList()
 
-        // ✅ Adapter with delete callback
+
         adapter = VehicleAdapter(vehicleList) { vehicle ->
             confirmDelete(vehicle)
         }
@@ -62,7 +62,7 @@ class MyVehicleActivity : AppCompatActivity() {
         })
     }
 
-    // 🔥 Show Confirm Dialog before delete
+
     private fun confirmDelete(vehicle: Vehicle) {
         AlertDialog.Builder(this)
             .setTitle("Delete Vehicle")
@@ -74,7 +74,7 @@ class MyVehicleActivity : AppCompatActivity() {
             .show()
     }
 
-    // 🔥 Delete from Firebase
+
     private fun deleteVehicle(vehicle: Vehicle) {
         val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
 

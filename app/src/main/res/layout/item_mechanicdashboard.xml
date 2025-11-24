@@ -5,7 +5,7 @@
     android:padding="14dp"
     android:background="#0E1525">
 
-    <!-- Car / User Image -->
+
     <ImageView
         android:id="@+id/imgVehicle"
         android:layout_width="52dp"
@@ -15,7 +15,7 @@
         android:layout_alignParentLeft="true"
         android:background="@drawable/circle_mask" />
 
-    <!-- Vehicle No + Model -->
+
     <TextView
         android:id="@+id/txtVehicle"
         android:layout_width="wrap_content"
@@ -27,7 +27,7 @@
         android:layout_marginLeft="12dp"
         android:textStyle="bold"/>
 
-    <!-- Last message -->
+
     <TextView
         android:id="@+id/txtMessage"
         android:layout_width="wrap_content"
@@ -40,7 +40,7 @@
         android:layout_marginLeft="12dp"
         android:layout_marginTop="4dp" />
 
-    <!-- Time -->
+
     <TextView
         android:id="@+id/txtTime"
         android:layout_width="wrap_content"

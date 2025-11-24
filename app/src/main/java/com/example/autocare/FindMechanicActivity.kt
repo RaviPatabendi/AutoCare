@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Bundle
 import android.util.Log
-import android.widget.Button
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
@@ -22,15 +24,14 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.firebase.firestore.FirebaseFirestore
-import com.example.autocare.MechanicBookingActivity
-
+import com.google.firebase.firestore.QuerySnapshot
 
 class FindMechanicActivity : AppCompatActivity(), OnMapReadyCallback, GoogleMap.OnMarkerClickListener {
 
     private lateinit var googleMap: GoogleMap
     private lateinit var fusedLocationClient: FusedLocationProviderClient
     private lateinit var db: FirebaseFirestore
-    private lateinit var searchButton: Button
+    private lateinit var searchButton: TextView
 
     private val LOCATION_PERMISSION_REQUEST_CODE = 1
     private val DEFAULT_ZOOM = 14f
@@ -43,12 +44,10 @@ class FindMechanicActivity : AppCompatActivity(), OnMapReadyCallback, GoogleMap.
         db = FirebaseFirestore.getInstance()
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
-        val mapFragment = supportFragmentManager
-            .findFragmentById(R.id.map_fragment) as SupportMapFragment?
-        mapFragment?.getMapAsync(this)
+        val mapFragment = supportFragmentManager.findFragmentById(R.id.map_fragment) as SupportMapFragment
+        mapFragment.getMapAsync(this)
 
         searchButton = findViewById(R.id.searchButton)
-
         searchButton.setOnClickListener {
             getDeviceLocation(true)
         }
@@ -58,45 +57,39 @@ class FindMechanicActivity : AppCompatActivity(), OnMapReadyCallback, GoogleMap.
         googleMap = map
         googleMap.uiSettings.isZoomControlsEnabled = true
 
+        // --- Set custom InfoWindow ---
+        googleMap.setInfoWindowAdapter(object : GoogleMap.InfoWindowAdapter {
+            override fun getInfoWindow(marker: Marker): View? = null // use default frame
+            override fun getInfoContents(marker: Marker): View {
+                val view = LayoutInflater.from(this@FindMechanicActivity)
+                    .inflate(R.layout.custom_info_window, null)
 
-        googleMap.setInfoWindowAdapter(CustomInfoWindowAdapter(this))
+                view.findViewById<TextView>(R.id.tvGarageName).text = marker.title
+                val snippetParts = marker.snippet?.split("|")
+                view.findViewById<TextView>(R.id.tvContact).text = snippetParts?.get(2)?.trim() ?: ""
 
-
-        googleMap.setOnInfoWindowClickListener { infoWindowMarker ->
-
-            val mechanicName = infoWindowMarker.title
-            val snippet = infoWindowMarker.snippet
-
-            // Contact Number එක Snippet එකෙන් extract කිරීම
-            val contactRegex = "Contact: (\\+?\\d+)".toRegex()
-            val match = contactRegex.find(snippet ?: "")
-            val contactNumber = match?.groups?.get(1)?.value
-
-            // Booking Activity
-            val intent = Intent(this, MechanicBookingActivity::class.java).apply {
-                putExtra("MECHANIC_NAME", mechanicName)
-                putExtra("MECHANIC_CONTACT", contactNumber)
+                // The last TextView acts as "BOOK" button (infoWindow click handles it)
+                return view
             }
+        })
+
+        // --- InfoWindow click navigates to booking ---
+        googleMap.setOnInfoWindowClickListener { marker ->
+            val intent = Intent(this, MechanicBookingActivity::class.java)
+            intent.putExtra("MECHANIC_NAME", marker.title)
+            val contactNumber = marker.snippet?.split("|")?.get(2)?.split(":")?.get(1)?.trim()
+            intent.putExtra("MECHANIC_CONTACT", contactNumber)
             startActivity(intent)
         }
 
-        // Marker Click Listener
         googleMap.setOnMarkerClickListener(this)
         checkLocationPermission()
     }
 
-    // ---Location Permission Check and Request ---
+    // --- Permissions ---
     private fun checkLocationPermission() {
-        if (ActivityCompat.checkSelfPermission(
-                this,
-                Manifest.permission.ACCESS_FINE_LOCATION
-            ) != PackageManager.PERMISSION_GRANTED)
-        {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION),
-                LOCATION_PERMISSION_REQUEST_CODE
-            )
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), LOCATION_PERMISSION_REQUEST_CODE)
             return
         }
         googleMap.isMyLocationEnabled = true
@@ -118,7 +111,6 @@ class FindMechanicActivity : AppCompatActivity(), OnMapReadyCallback, GoogleMap.
         }
     }
 
-    // --- Get Current Location ---
     private fun getDeviceLocation(moveMap: Boolean) {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             checkLocationPermission()
@@ -126,91 +118,76 @@ class FindMechanicActivity : AppCompatActivity(), OnMapReadyCallback, GoogleMap.
         }
 
         fusedLocationClient.lastLocation.addOnSuccessListener { location: Location? ->
-            val currentLatLng = if (location != null) {
-                LatLng(location.latitude, location.longitude)
-            } else {
-                DEFAULT_LOCATION
-            }
-
+            val currentLatLng = if (location != null) LatLng(location.latitude, location.longitude) else DEFAULT_LOCATION
             if (moveMap) {
                 googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(currentLatLng, DEFAULT_ZOOM))
             }
             fetchMechanicsFromFirestore(location)
+        }.addOnFailureListener {
+            Toast.makeText(this, "Location not available. Showing default area.", Toast.LENGTH_SHORT).show()
+            googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(DEFAULT_LOCATION, 10f))
+            fetchMechanicsFromFirestore(null)
         }
-            .addOnFailureListener {
-                Toast.makeText(this, "Location not available. Showing default area.", Toast.LENGTH_SHORT).show()
-                googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(DEFAULT_LOCATION, 10f))
-                fetchMechanicsFromFirestore(null)
-            }
     }
 
-
-    private fun fetchMechanicsFromFirestore(userLocation: Location? = null) {
+    // --- Fetch mechanics ---
+    private fun fetchMechanicsFromFirestore(userLocation: Location?) {
         googleMap.clear()
-        val maxDistanceMeters = 10000.0
+        val maxDistanceMeters = 10000.0 // 10 km
 
         db.collection("mechanics")
             .get()
-            .addOnSuccessListener { result ->
+            .addOnSuccessListener { result: QuerySnapshot ->
                 if (result.isEmpty) {
-                    Toast.makeText(this, "No verified mechanics found in the database.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "No verified mechanics found.", Toast.LENGTH_LONG).show()
                     return@addOnSuccessListener
                 }
 
                 var foundCount = 0
+                var firstLocation: LatLng? = null
+
                 for (document in result) {
                     try {
                         val mechanic = document.toObject(Mechanic::class.java)
+                        if (!mechanic.isListed) continue
+                        if (mechanic.latitude == 0.0 || mechanic.longitude == 0.0) continue
 
-                        if (mechanic.latitude != 0.0 && mechanic.longitude != 0.0) {
-
-                            val distance: Float? = if (userLocation != null) {
-                                val mechanicLocation = Location("Mechanic").apply {
-                                    latitude = mechanic.latitude
-                                    longitude = mechanic.longitude
-                                }
-                                userLocation.distanceTo(mechanicLocation)
-                            } else {
-                                null
+                        val mechanicLatLng = LatLng(mechanic.latitude, mechanic.longitude)
+                        val distance: Float? = userLocation?.let {
+                            val mechanicLocation = Location("mechanic").apply {
+                                latitude = mechanic.latitude
+                                longitude = mechanic.longitude
                             }
-
-                            if (distance == null || distance <= maxDistanceMeters) {
-                                val mechanicLatLng = LatLng(mechanic.latitude, mechanic.longitude)
-
-                                val distanceText = if (distance != null) {
-                                    "Distance: ${"%.1f".format(distance / 1000)} km | "
-                                } else {
-                                    ""
-                                }
-
-
-                                googleMap.addMarker(
-                                    MarkerOptions()
-                                        .position(mechanicLatLng)
-                                        .title(mechanic.name)
-                                        .snippet("${distanceText}Rating: ${mechanic.rating} / 5.0 | Contact: ${mechanic.contact}")
-                                )
-                                foundCount++
-                            }
+                            it.distanceTo(mechanicLocation)
                         }
+
+                        if (distance == null || distance <= maxDistanceMeters) {
+                            if (firstLocation == null) firstLocation = mechanicLatLng
+
+                            googleMap.addMarker(
+                                MarkerOptions()
+                                    .position(mechanicLatLng)
+                                    .title(mechanic.garageName)
+                                    .snippet("Distance: ${distance?.div(1000)?.let { "%.1f".format(it) } ?: "-"} km | Rating: ${mechanic.rating} | Contact: ${mechanic.contact}")
+                            )
+                            foundCount++
+                        }
+
                     } catch (e: Exception) {
-                        Log.e("FindMechanic", "Error parsing mechanic document: ${document.id}", e)
+                        Log.e("FindMechanic", "Error parsing document ${document.id}", e)
                     }
                 }
 
-                val searchScope = if (userLocation != null) "within 10 km" else "in database (Default)"
-                Toast.makeText(this, "Found $foundCount verified mechanics $searchScope.", Toast.LENGTH_SHORT).show()
+                firstLocation?.let { googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(it, DEFAULT_ZOOM)) }
+                Toast.makeText(this, "Found $foundCount mechanics nearby.", Toast.LENGTH_SHORT).show()
             }
-            .addOnFailureListener { exception ->
-                Log.w("FindMechanic", "Error fetching mechanics: ", exception)
-                Toast.makeText(this, "Error fetching data. Check your network.", Toast.LENGTH_LONG).show()
+            .addOnFailureListener { e ->
+                Log.e("FindMechanic", "Error fetching mechanics: ${e.message}")
+                Toast.makeText(this, "Error fetching data.", Toast.LENGTH_LONG).show()
             }
     }
 
-    // --- 4. Handle Marker Click (Show Info Window) ---
     override fun onMarkerClick(marker: Marker): Boolean {
-        // Custom Info Window
-        // Booking  onInfoWindowClickListener
         marker.showInfoWindow()
         return true
     }

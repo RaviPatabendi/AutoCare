@@ -30,7 +30,7 @@ class RemindersActivity : AppCompatActivity() {
         adapter = ReminderAdapter(reminderList)
         recyclerView.adapter = adapter
 
-        // ➤ Back Button Click
+
         btnBack.setOnClickListener {
             finish()
         }

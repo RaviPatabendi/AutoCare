@@ -66,7 +66,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
                         "Password reset link sent to $email. Check your inbox.",
                         Toast.LENGTH_LONG
                     ).show()
-                    finish() // Go back to login screen
+                    finish()
                 } else {
                     val errorMessage = task.exception?.message
                         ?: "Failed to send reset email. Please try again."

@@ -7,7 +7,7 @@ import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import com.example.autocare.MechanicDashboardActivity
+import com.example.autocare.mechanic.MechanicDashboardActivity
 import com.example.autocare.R
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
@@ -40,13 +40,13 @@ class MechanicLoginActivity : AppCompatActivity() {
             performLogin()
         }
 
-        // SignUp Link
+
         signUpLink.setOnClickListener {
             val intent = Intent(this, MechanicSignUpActivity::class.java)
             startActivity(intent)
         }
 
-        // Forgot Password Link
+
         forgotPasswordLink.setOnClickListener {
             val intent = Intent(this, ForgotPasswordActivity::class.java)
             startActivity(intent)

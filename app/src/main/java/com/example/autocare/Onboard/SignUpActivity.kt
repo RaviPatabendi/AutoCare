@@ -32,18 +32,18 @@ class SignUpActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_sign_up)
 
-        // Handle system bars padding
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
 
-        // Initialize Firebase
+
         auth = FirebaseAuth.getInstance()
         db = FirebaseFirestore.getInstance()
 
-        // Initialize UI elements
+
         nameEditText = findViewById(R.id.editTextName)
         emailEditText = findViewById(R.id.editTextEmail)
         passwordEditText = findViewById(R.id.editTextPassword)
@@ -98,13 +98,13 @@ class SignUpActivity : AppCompatActivity() {
         db.collection("users").document(uid)
             .set(userMap)
             .addOnSuccessListener {
-                // Only navigate after Firestore save succeeds
+
                 Toast.makeText(this, "Registration Successful!", Toast.LENGTH_LONG).show()
                 startActivity(Intent(this, LoginActivity::class.java))
                 finish()
             }
             .addOnFailureListener {
-                // Firestore save failed -> show error, stay on screen
+
                 Toast.makeText(this, "Database error: Failed to save user data.", Toast.LENGTH_LONG).show()
             }
     }

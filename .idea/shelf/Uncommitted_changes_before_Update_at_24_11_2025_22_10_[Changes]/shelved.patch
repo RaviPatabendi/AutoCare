@@ -1,0 +1,999 @@
+Index: app/src/main/java/com/example/autocare/mechanic/MechanicProfileActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.autocare.mechanic\r\n\r\nimport android.app.Activity\r\nimport android.content.Intent\r\nimport android.os.Bundle\r\nimport android.widget.*\r\nimport androidx.appcompat.app.AppCompatActivity\r\nimport com.bumptech.glide.Glide\r\nimport com.example.autocare.AboutAutoCareActivity\r\nimport com.example.autocare.ContactSupportActivity\r\nimport com.example.autocare.Onboard.ForgotPasswordActivity\r\nimport com.example.autocare.Onboard.MechanicLoginActivity\r\nimport com.example.autocare.R\r\nimport com.google.firebase.auth.FirebaseAuth\r\nimport com.google.firebase.database.*\r\n\r\ndata class MechanicProfile(\r\n    var name: String = \"\",\r\n    var imageUrl: String = \"\",\r\n    var services: MutableList<String> = mutableListOf(),\r\n    var rating: Float = 0f,\r\n    var isAvailable: Boolean = true\r\n)\r\n\r\nclass MechanicProfileActivity : AppCompatActivity() {\r\n\r\n    private lateinit var tvMechanicName: TextView\r\n    private lateinit var imgAvatar: ImageView\r\n    private lateinit var layoutServices: LinearLayout\r\n    private lateinit var ratingBar: RatingBar\r\n    private lateinit var switchAvailability: Switch\r\n\r\n    private lateinit var btnEditProfile: LinearLayout\r\n    private lateinit var btnAddService: LinearLayout\r\n    private lateinit var btnLogout: Button\r\n    private lateinit var btnChangePassword: LinearLayout\r\n    private lateinit var btnContactSupport: LinearLayout\r\n    private lateinit var btnAbout: LinearLayout\r\n\r\n    private lateinit var database: DatabaseReference\r\n    private lateinit var mechanicUid: String\r\n    private var mechanicProfile = MechanicProfile()\r\n\r\n    companion object {\r\n        const val EDIT_PROFILE_REQUEST = 1001\r\n        const val ADD_SERVICE_REQUEST = 1002\r\n    }\r\n\r\n    override fun onCreate(savedInstanceState: Bundle?) {\r\n        super.onCreate(savedInstanceState)\r\n        setContentView(R.layout.mechanic_profile)\r\n\r\n\r\n        imgAvatar = findViewById(R.id.imgAvatar)\r\n        tvMechanicName = findViewById(R.id.tvMechanicName)\r\n        layoutServices = findViewById(R.id.layoutServices)\r\n        ratingBar = findViewById(R.id.ratingBar)\r\n        switchAvailability = findViewById(R.id.switchAvailability)\r\n\r\n        btnEditProfile = findViewById(R.id.btnEditProfile)\r\n        btnAddService = findViewById(R.id.btnAddService)\r\n        btnLogout = findViewById(R.id.btnLogout)\r\n        btnChangePassword = findViewById(R.id.btnChangePassword)\r\n        btnContactSupport = findViewById(R.id.btnSupport)\r\n        btnAbout = findViewById(R.id.btnAbout)\r\n\r\n\r\n        database = FirebaseDatabase.getInstance().getReference(\"Mechanics\")\r\n        mechanicUid = FirebaseAuth.getInstance().currentUser?.uid ?: \"\"\r\n\r\n        if (mechanicUid.isNotEmpty()) {\r\n            fetchMechanicProfile(mechanicUid)\r\n        }\r\n\r\n\r\n\r\n\r\n        btnEditProfile.setOnClickListener {\r\n            val intent = Intent(this, EditMechanicProfileActivity::class.java)\r\n            intent.putExtra(\"currentName\", mechanicProfile.name)\r\n            intent.putExtra(\"currentImage\", mechanicProfile.imageUrl)\r\n            startActivityForResult(intent, EDIT_PROFILE_REQUEST)\r\n        }\r\n\r\n\r\n        btnAddService.setOnClickListener {\r\n            val intent = Intent(this, AddServiceActivity::class.java)\r\n            startActivityForResult(intent, ADD_SERVICE_REQUEST)\r\n        }\r\n\r\n\r\n        btnLogout.setOnClickListener {\r\n            FirebaseAuth.getInstance().signOut()\r\n            Toast.makeText(this, \"Logging out...\", Toast.LENGTH_SHORT).show()\r\n            val intent = Intent(this, MechanicLoginActivity::class.java)\r\n            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK\r\n            startActivity(intent)\r\n        }\r\n\r\n\r\n        btnChangePassword.setOnClickListener {\r\n            startActivity(Intent(this, ForgotPasswordActivity::class.java))\r\n        }\r\n\r\n\r\n        btnContactSupport.setOnClickListener {\r\n            startActivity(Intent(this, ContactSupportActivity::class.java))\r\n        }\r\n\r\n\r\n        btnAbout.setOnClickListener {\r\n            startActivity(Intent(this, AboutAutoCareActivity::class.java))\r\n        }\r\n    }\r\n\r\n\r\n    private fun fetchMechanicProfile(uid: String) {\r\n        database.child(uid).addValueEventListener(object : ValueEventListener {\r\n            override fun onDataChange(snapshot: DataSnapshot) {\r\n                if (snapshot.exists()) {\r\n                    mechanicProfile.name = snapshot.child(\"name\").getValue(String::class.java) ?: \"\"\r\n                    mechanicProfile.imageUrl = snapshot.child(\"imageUrl\").getValue(String::class.java) ?: \"\"\r\n                    mechanicProfile.rating = snapshot.child(\"rating\").getValue(Float::class.java) ?: 0f\r\n                    mechanicProfile.isAvailable = snapshot.child(\"isAvailable\").getValue(Boolean::class.java) ?: true\r\n\r\n                    mechanicProfile.services.clear()\r\n                    snapshot.child(\"services\").children.forEach {\r\n                        it.getValue(String::class.java)?.let { service ->\r\n                            mechanicProfile.services.add(service)\r\n                        }\r\n                    }\r\n\r\n\r\n                    bindProfile(mechanicProfile)\r\n                }\r\n            }\r\n\r\n            override fun onCancelled(error: DatabaseError) {\r\n                Toast.makeText(this@MechanicProfileActivity, \"Failed to load profile\", Toast.LENGTH_SHORT).show()\r\n            }\r\n        })\r\n    }\r\n\r\n\r\n    private fun bindProfile(profile: MechanicProfile) {\r\n        tvMechanicName.text = profile.name\r\n        ratingBar.rating = profile.rating\r\n        switchAvailability.isChecked = profile.isAvailable\r\n\r\n        if (profile.imageUrl.isNotEmpty()) {\r\n            Glide.with(this)\r\n                .load(profile.imageUrl)\r\n                .circleCrop()\r\n                .into(imgAvatar)\r\n        }\r\n\r\n\r\n        layoutServices.removeAllViews()\r\n        for (service in profile.services) {\r\n            val chip = TextView(this).apply {\r\n                text = service\r\n                setBackgroundResource(R.drawable.bg_card_profile)\r\n                setTextColor(resources.getColor(android.R.color.white))\r\n                setPadding(30, 10, 30, 10)\r\n                textSize = 14f\r\n                val params = LinearLayout.LayoutParams(\r\n                    LinearLayout.LayoutParams.WRAP_CONTENT,\r\n                    LinearLayout.LayoutParams.WRAP_CONTENT\r\n                )\r\n                params.setMargins(10, 0, 0, 0)\r\n                layoutParams = params\r\n\r\n\r\n                setOnLongClickListener {\r\n                    val index = layoutServices.indexOfChild(this)\r\n                    if (index != -1) {\r\n                        mechanicProfile.services.removeAt(index)  // remove from list\r\n                        layoutServices.removeViewAt(index)       // remove from UI\r\n\r\n\r\n                        database.child(mechanicUid).child(\"services\").setValue(mechanicProfile.services)\r\n\r\n                        Toast.makeText(this@MechanicProfileActivity, \"Service deleted\", Toast.LENGTH_SHORT).show()\r\n                    }\r\n                    true\r\n                }\r\n            }\r\n            layoutServices.addView(chip)\r\n        }\r\n    }\r\n\r\n\r\n    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\r\n        super.onActivityResult(requestCode, resultCode, data)\r\n\r\n        if (requestCode == EDIT_PROFILE_REQUEST && resultCode == Activity.RESULT_OK) {\r\n            val updatedName = data?.getStringExtra(\"updatedName\")\r\n            val updatedImage = data?.getStringExtra(\"updatedImageUrl\")\r\n\r\n            updatedName?.let {\r\n                mechanicProfile.name = it\r\n                tvMechanicName.text = it\r\n                database.child(mechanicUid).child(\"name\").setValue(it)\r\n            }\r\n\r\n            if (!updatedImage.isNullOrEmpty()) {\r\n                mechanicProfile.imageUrl = updatedImage\r\n                Glide.with(this)\r\n                    .load(updatedImage)\r\n                    .circleCrop()\r\n                    .into(imgAvatar)\r\n\r\n                database.child(mechanicUid).child(\"imageUrl\").setValue(updatedImage)\r\n            }\r\n        }\r\n\r\n        if (requestCode == ADD_SERVICE_REQUEST && resultCode == Activity.RESULT_OK) {\r\n            val newService = data?.getStringExtra(\"newService\")\r\n            newService?.let {\r\n                mechanicProfile.services.add(it)\r\n                database.child(mechanicUid).child(\"services\").setValue(mechanicProfile.services)\r\n                bindProfile(mechanicProfile)\r\n                Toast.makeText(this, \"Service added: $it\", Toast.LENGTH_SHORT).show()\r\n            }\r\n        }\r\n    }\r\n}\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/autocare/mechanic/MechanicProfileActivity.kt b/app/src/main/java/com/example/autocare/mechanic/MechanicProfileActivity.kt
+--- a/app/src/main/java/com/example/autocare/mechanic/MechanicProfileActivity.kt	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/java/com/example/autocare/mechanic/MechanicProfileActivity.kt	(date 1763998925994)
+@@ -10,6 +10,7 @@
+ import com.example.autocare.ContactSupportActivity
+ import com.example.autocare.Onboard.ForgotPasswordActivity
+ import com.example.autocare.Onboard.MechanicLoginActivity
++import com.example.autocare.Onboard.UserSelectionActivity
+ import com.example.autocare.R
+ import com.google.firebase.auth.FirebaseAuth
+ import com.google.firebase.database.*
+@@ -92,7 +93,7 @@
+         btnLogout.setOnClickListener {
+             FirebaseAuth.getInstance().signOut()
+             Toast.makeText(this, "Logging out...", Toast.LENGTH_SHORT).show()
+-            val intent = Intent(this, MechanicLoginActivity::class.java)
++            val intent = Intent(this, UserSelectionActivity::class.java)
+             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+             startActivity(intent)
+         }
+Index: app/src/main/java/com/example/autocare/ProfileFragment.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.autocare\r\n\r\nimport android.app.Activity\r\nimport android.content.Intent\r\nimport android.os.Bundle\r\nimport android.view.*\r\nimport android.widget.*\r\nimport androidx.fragment.app.Fragment\r\nimport coil.load\r\nimport coil.transform.CircleCropTransformation\r\nimport com.example.autocare.LoginActivity\r\nimport com.example.autocare.Onboard.ForgotPasswordActivity\r\nimport com.google.firebase.auth.FirebaseAuth\r\nimport com.google.firebase.database.*\r\n\r\nclass ProfileFragment : Fragment() {\r\n\r\n    private lateinit var imageAvatar: ImageView\r\n    private lateinit var tvUserName: TextView\r\n    private lateinit var layoutVehicles: LinearLayout\r\n    private lateinit var btnAddVehicle: LinearLayout\r\n    private lateinit var databaseRef: DatabaseReference\r\n    private lateinit var auth: FirebaseAuth\r\n\r\n    private val EDIT_PROFILE_REQUEST = 1001\r\n\r\n    override fun onCreateView(\r\n        inflater: LayoutInflater, container: ViewGroup?,\r\n        savedInstanceState: Bundle?\r\n    ): View? {\r\n        val view = inflater.inflate(R.layout.fragment_profile, container, false)\r\n\r\n\r\n        imageAvatar = view.findViewById(R.id.imgAvatar)\r\n        tvUserName = view.findViewById(R.id.tvUserName)\r\n        layoutVehicles = view.findViewById(R.id.layoutVehicles)\r\n        btnAddVehicle = view.findViewById(R.id.btnAddVehicle)\r\n\r\n        val btnEditProfile = view.findViewById<LinearLayout>(R.id.btnEditProfile)\r\n        val btnLogout = view.findViewById<View>(R.id.btnLogout)\r\n        val btnChangePassword = view.findViewById<LinearLayout>(R.id.btnChangePassword)\r\n        val btnContactSupport = view.findViewById<LinearLayout>(R.id.btnsurport)\r\n        val btnAbout = view.findViewById<LinearLayout>(R.id.btnabout)\r\n\r\n        auth = FirebaseAuth.getInstance()\r\n        databaseRef = FirebaseDatabase.getInstance().getReference(\"users\")\r\n        val vehicleRef = FirebaseDatabase.getInstance().getReference(\"vehicles\")\r\n\r\n        val uid = auth.currentUser?.uid ?: return view\r\n\r\n\r\n        databaseRef.child(uid).addValueEventListener(object : ValueEventListener {\r\n            override fun onDataChange(snapshot: DataSnapshot) {\r\n                val name = snapshot.child(\"name\").getValue(String::class.java)\r\n                val imageUrl = snapshot.child(\"profileImageUrl\").getValue(String::class.java)\r\n\r\n                tvUserName.text = name ?: \"User\"\r\n\r\n                if (!imageUrl.isNullOrEmpty()) {\r\n                    imageAvatar.load(imageUrl) {\r\n                        transformations(CircleCropTransformation())\r\n                        placeholder(R.drawable.ic_user_avatar)\r\n                        error(R.drawable.ic_user_avatar)\r\n                    }\r\n                } else {\r\n                    imageAvatar.setImageResource(R.drawable.ic_user_avatar)\r\n                }\r\n            }\r\n\r\n            override fun onCancelled(error: DatabaseError) {}\r\n        })\r\n\r\n        // Load all vehicles dynamically\r\n        vehicleRef.child(uid).addValueEventListener(object : ValueEventListener {\r\n            override fun onDataChange(snapshot: DataSnapshot) {\r\n                layoutVehicles.removeAllViews()\r\n\r\n                if (!snapshot.exists()) {\r\n                    val noVehicleText = TextView(requireContext()).apply {\r\n                        text = \"No vehicles added yet\"\r\n                        textSize = 16f\r\n                        setTextColor(resources.getColor(android.R.color.white))\r\n                    }\r\n                    layoutVehicles.addView(noVehicleText)\r\n                    return\r\n                }\r\n\r\n                for (vehicleSnap in snapshot.children) {\r\n                    val vehicle = vehicleSnap.getValue(Vehicle::class.java)\r\n                    vehicle?.let {\r\n                        val cardView = layoutInflater.inflate(\r\n                            R.layout.item_vehicle_card, layoutVehicles, false\r\n                        )\r\n\r\n                        val tvName = cardView.findViewById<TextView>(R.id.tvVehicleName)\r\n                        val tvPlate = cardView.findViewById<TextView>(R.id.tvVehiclePlate)\r\n\r\n                        tvName.text = \"${it.make} ${it.model}\"\r\n                        tvPlate.text = it.licensePlate\r\n\r\n\r\n                        val params = cardView.layoutParams as LinearLayout.LayoutParams\r\n                        params.marginEnd = 12\r\n                        cardView.layoutParams = params\r\n\r\n                        layoutVehicles.addView(cardView)\r\n                    }\r\n                }\r\n            }\r\n\r\n            override fun onCancelled(error: DatabaseError) {}\r\n        })\r\n\r\n\r\n        btnEditProfile.setOnClickListener {\r\n            val intent = Intent(requireContext(), EditProfileActivity::class.java)\r\n            intent.putExtra(\"currentName\", tvUserName.text.toString())\r\n            startActivityForResult(intent, EDIT_PROFILE_REQUEST)\r\n        }\r\n\r\n\r\n        btnLogout.setOnClickListener {\r\n            auth.signOut()\r\n            val intent = Intent(requireContext(), LoginActivity::class.java)\r\n            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK\r\n            startActivity(intent)\r\n        }\r\n\r\n\r\n\r\n        btnChangePassword.setOnClickListener {\r\n            val intent = Intent(requireContext(), ForgotPasswordActivity::class.java)\r\n            startActivity(intent)\r\n        }\r\n\r\n\r\n        btnContactSupport.setOnClickListener {\r\n            val intent = Intent(requireContext(), ContactSupportActivity::class.java)\r\n            startActivity(intent)\r\n        }\r\n\r\n\r\n        btnAbout.setOnClickListener {\r\n            val intent = Intent(requireContext(), AboutAutoCareActivity::class.java)\r\n            startActivity(intent)\r\n        }\r\n\r\n\r\n        btnAddVehicle.setOnClickListener {\r\n            val intent = Intent(requireContext(), MyVehicleActivity::class.java)\r\n            startActivity(intent)\r\n        }\r\n\r\n        return view\r\n    }\r\n\r\n\r\n    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {\r\n        super.onActivityResult(requestCode, resultCode, data)\r\n        if (requestCode == EDIT_PROFILE_REQUEST && resultCode == Activity.RESULT_OK && data != null) {\r\n            data.getStringExtra(\"updatedName\")?.let { tvUserName.text = it }\r\n            data.getStringExtra(\"updatedImageUrl\")?.let { url ->\r\n                if (url.isNotEmpty()) {\r\n                    imageAvatar.load(url) {\r\n                        transformations(CircleCropTransformation())\r\n                        placeholder(R.drawable.ic_user_avatar)\r\n                        error(R.drawable.ic_user_avatar)\r\n                    }\r\n                }\r\n            }\r\n        }\r\n    }\r\n}\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/autocare/ProfileFragment.kt b/app/src/main/java/com/example/autocare/ProfileFragment.kt
+--- a/app/src/main/java/com/example/autocare/ProfileFragment.kt	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/java/com/example/autocare/ProfileFragment.kt	(date 1763998926027)
+@@ -10,6 +10,7 @@
+ import coil.transform.CircleCropTransformation
+ import com.example.autocare.LoginActivity
+ import com.example.autocare.Onboard.ForgotPasswordActivity
++import com.example.autocare.Onboard.UserSelectionActivity
+ import com.google.firebase.auth.FirebaseAuth
+ import com.google.firebase.database.*
+ 
+@@ -121,7 +122,7 @@
+ 
+         btnLogout.setOnClickListener {
+             auth.signOut()
+-            val intent = Intent(requireContext(), LoginActivity::class.java)
++            val intent = Intent(requireContext(), UserSelectionActivity::class.java)
+             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+             startActivity(intent)
+         }
+Index: app/src/main/java/com/example/autocare/GenerateReportActivity.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.autocare\r\n\r\nimport android.app.DatePickerDialog\r\nimport android.os.Bundle\r\nimport android.widget.*\r\nimport androidx.appcompat.app.AppCompatActivity\r\nimport java.util.*\r\n\r\nclass GenerateReportActivity : AppCompatActivity() {\r\n\r\n    override fun onCreate(savedInstanceState: Bundle?) {\r\n        super.onCreate(savedInstanceState)\r\n        setContentView(R.layout.generate_report)\r\n\r\n        val backBtn = findViewById<ImageView>(R.id.backBtn)\r\n        val btnGenerate = findViewById<Button>(R.id.btnGeneratePdf)\r\n\r\n        val radioMaintenance = findViewById<RadioButton>(R.id.radioMaintenance)\r\n        val radioService = findViewById<RadioButton>(R.id.radioServiceSummary)\r\n        val radioExpense = findViewById<RadioButton>(R.id.radioExpense)\r\n        val radioOverview = findViewById<RadioButton>(R.id.radioOverview)\r\n\r\n        val startDate = findViewById<TextView>(R.id.startDate)\r\n        val endDate = findViewById<TextView>(R.id.endDate)\r\n\r\n        backBtn.setOnClickListener { finish() }\r\n\r\n\r\n        startDate.setOnClickListener { pickDate(startDate) }\r\n        endDate.setOnClickListener { pickDate(endDate) }\r\n\r\n\r\n        val radios = listOf(radioMaintenance, radioService, radioExpense, radioOverview)\r\n        radios.forEach { rb ->\r\n            rb.setOnClickListener {\r\n                radios.forEach { it.isChecked = false }\r\n                rb.isChecked = true\r\n            }\r\n        }\r\n\r\n        btnGenerate.setOnClickListener {\r\n            Toast.makeText(this, \"Generating PDF...\", Toast.LENGTH_SHORT).show()\r\n        }\r\n    }\r\n\r\n    private fun pickDate(view: TextView) {\r\n        val c = Calendar.getInstance()\r\n        val dp = DatePickerDialog(\r\n            this,\r\n            { _, y, m, d -> view.text = \"${m+1}/$d/$y\" },\r\n            c.get(Calendar.YEAR),\r\n            c.get(Calendar.MONTH),\r\n            c.get(Calendar.DAY_OF_MONTH)\r\n        )\r\n        dp.show()\r\n    }\r\n}\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/autocare/GenerateReportActivity.kt b/app/src/main/java/com/example/autocare/GenerateReportActivity.kt
+--- a/app/src/main/java/com/example/autocare/GenerateReportActivity.kt	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/java/com/example/autocare/GenerateReportActivity.kt	(date 1763997204153)
+@@ -1,57 +1,18 @@
+ package com.example.autocare
+ 
+ import android.app.DatePickerDialog
++import android.content.Intent
++import android.graphics.Color
+ import android.os.Bundle
++import android.view.View
+ import android.widget.*
+ import androidx.appcompat.app.AppCompatActivity
++import com.example.autocare.R
++import com.google.android.material.button.MaterialButton
++import com.google.firebase.auth.FirebaseAuth
++import com.google.firebase.database.*
+ import java.util.*
+ 
+ class GenerateReportActivity : AppCompatActivity() {
+ 
+-    override fun onCreate(savedInstanceState: Bundle?) {
+-        super.onCreate(savedInstanceState)
+-        setContentView(R.layout.generate_report)
+-
+-        val backBtn = findViewById<ImageView>(R.id.backBtn)
+-        val btnGenerate = findViewById<Button>(R.id.btnGeneratePdf)
+-
+-        val radioMaintenance = findViewById<RadioButton>(R.id.radioMaintenance)
+-        val radioService = findViewById<RadioButton>(R.id.radioServiceSummary)
+-        val radioExpense = findViewById<RadioButton>(R.id.radioExpense)
+-        val radioOverview = findViewById<RadioButton>(R.id.radioOverview)
+-
+-        val startDate = findViewById<TextView>(R.id.startDate)
+-        val endDate = findViewById<TextView>(R.id.endDate)
+-
+-        backBtn.setOnClickListener { finish() }
+-
+-
+-        startDate.setOnClickListener { pickDate(startDate) }
+-        endDate.setOnClickListener { pickDate(endDate) }
+-
+-
+-        val radios = listOf(radioMaintenance, radioService, radioExpense, radioOverview)
+-        radios.forEach { rb ->
+-            rb.setOnClickListener {
+-                radios.forEach { it.isChecked = false }
+-                rb.isChecked = true
+-            }
+-        }
+-
+-        btnGenerate.setOnClickListener {
+-            Toast.makeText(this, "Generating PDF...", Toast.LENGTH_SHORT).show()
+-        }
+-    }
+-
+-    private fun pickDate(view: TextView) {
+-        val c = Calendar.getInstance()
+-        val dp = DatePickerDialog(
+-            this,
+-            { _, y, m, d -> view.text = "${m+1}/$d/$y" },
+-            c.get(Calendar.YEAR),
+-            c.get(Calendar.MONTH),
+-            c.get(Calendar.DAY_OF_MONTH)
+-        )
+-        dp.show()
+-    }
+-}
++}
+\ No newline at end of file
+Index: app/src/main/AndroidManifest.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"\r\n    xmlns:tools=\"http://schemas.android.com/tools\">\r\n\r\n    <uses-permission android:name=\"android.permission.INTERNET\" />\r\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\"/>\r\n    <uses-permission android:name=\"android.permission.SCHEDULE_EXACT_ALARM\" />\r\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\r\n    <uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\r\n\r\n    <application\r\n        android:allowBackup=\"true\"\r\n        android:dataExtractionRules=\"@xml/data_extraction_rules\"\r\n        android:fullBackupContent=\"@xml/backup_rules\"\r\n        android:icon=\"@mipmap/ic_launcher\"\r\n        android:label=\"@string/app_name\"\r\n        android:roundIcon=\"@mipmap/ic_launcher_round\"\r\n        android:supportsRtl=\"true\"\r\n        android:theme=\"@style/Theme.AutoCare\"\r\n        tools:targetApi=\"31\">\r\n\r\n\r\n        <meta-data\r\n            android:name=\"com.google.android.geo.API_KEY\"\r\n            android:value=\"AIzaSyCfa1teyDsBj9Vk9GfI--sXXXx64ueZ1oE\" />\r\n\r\n\r\n        <activity\r\n            android:name=\".SplashActivity\"\r\n            android:exported=\"true\">\r\n            <intent-filter>\r\n                <action android:name=\"android.intent.action.MAIN\" />\r\n                <category android:name=\"android.intent.category.LAUNCHER\" />\r\n            </intent-filter>\r\n        </activity>\r\n\r\n        <activity android:name=\".DashboardActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".MainActivity\" android:exported=\"true\" />\r\n        <activity android:name=\".Onboard.Onboard1Activity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.Onboard2Activity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.Onboard3Activity\" android:exported=\"false\"/>\r\n        <activity android:name=\".LoginActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.SignUpActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.ForgotPasswordActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.UserSelectionActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".EditProfileActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".MyVehicleActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".AboutAutoCareActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".ContactSupportActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".RemindersActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".AddReminderActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".GenerateReportActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".FindMechanicActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".MapViewActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.MechanicSignUpActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.MechanicLoginActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.MechanicDashboardActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".Onboard.MapPickerActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.MechanicProfileActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.EditMechanicProfileActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.AddServiceActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".MechanicBookingActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".FeedbackActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.AddGarageActivity\" android:exported=\"false\"/>\r\n        <activity android:name=\".mechanic.MechanicMessageActivity\" android:exported=\"false\"/>\r\n\r\n\r\n\r\n        <receiver android:name=\".ReminderReceiver\" android:exported=\"false\"/>\r\n        <receiver android:name=\".TestReceiver\" android:exported=\"false\"/>\r\n\r\n    </application>\r\n</manifest>
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+--- a/app/src/main/AndroidManifest.xml	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/AndroidManifest.xml	(date 1764000227585)
+@@ -63,6 +63,7 @@
+         <activity android:name=".FeedbackActivity" android:exported="false"/>
+         <activity android:name=".mechanic.AddGarageActivity" android:exported="false"/>
+         <activity android:name=".mechanic.MechanicMessageActivity" android:exported="false"/>
++        <activity android:name=".NewChatActivity" android:exported="false"/>
+ 
+ 
+ 
+Index: app/src/main/res/layout/fragment_messages.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\r\n    android:layout_width=\"match_parent\"\r\n    android:layout_height=\"match_parent\"\r\n    android:background=\"#0F172A\"\r\n    android:orientation=\"vertical\"\r\n    android:padding=\"16dp\">\r\n\r\n\r\n    <LinearLayout\r\n        android:layout_width=\"match_parent\"\r\n        android:layout_height=\"56dp\"\r\n        android:layout_marginTop=\"25dp\"\r\n        android:orientation=\"horizontal\"\r\n        android:gravity=\"center_vertical\">\r\n\r\n        <ImageView\r\n            android:id=\"@+id/btnBack\"\r\n            android:layout_width=\"24dp\"\r\n            android:layout_height=\"24dp\"\r\n            android:src=\"@drawable/icback\"\r\n            android:tint=\"@android:color/white\" />\r\n\r\n        <TextView\r\n            android:layout_width=\"0dp\"\r\n            android:layout_height=\"wrap_content\"\r\n            android:layout_weight=\"1\"\r\n            android:gravity=\"center\"\r\n            android:text=\"Messages\"\r\n            android:textColor=\"@android:color/white\"\r\n            android:textSize=\"25sp\"\r\n            android:textStyle=\"bold\" />\r\n    </LinearLayout>\r\n\r\n    <androidx.recyclerview.widget.RecyclerView\r\n        android:id=\"@+id/recyclerMessages\"\r\n        android:layout_width=\"match_parent\"\r\n        android:layout_height=\"match_parent\"\r\n        android:layout_marginTop=\"10dp\" />\r\n</LinearLayout>\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/layout/fragment_messages.xml b/app/src/main/res/layout/fragment_messages.xml
+--- a/app/src/main/res/layout/fragment_messages.xml	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/res/layout/fragment_messages.xml	(date 1764000940173)
+@@ -1,40 +1,71 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="#0F172A"
+-    android:orientation="vertical"
+-    android:padding="16dp">
++    android:paddingBottom="70dp"> <!-- Prevents navbar overlap -->
++
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:orientation="vertical"
++        android:padding="16dp">
+ 
+-
+-    <LinearLayout
+-        android:layout_width="match_parent"
+-        android:layout_height="56dp"
+-        android:layout_marginTop="25dp"
+-        android:orientation="horizontal"
+-        android:gravity="center_vertical">
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="56dp"
++            android:layout_marginTop="25dp"
++            android:orientation="horizontal"
++            android:gravity="center_vertical">
+ 
+-        <ImageView
+-            android:id="@+id/btnBack"
+-            android:layout_width="24dp"
+-            android:layout_height="24dp"
+-            android:src="@drawable/icback"
+-            android:tint="@android:color/white" />
++            <ImageView
++                android:id="@+id/btnBack"
++                android:layout_width="24dp"
++                android:layout_height="24dp"
++                android:src="@drawable/icback"
++                android:tint="@android:color/white" />
+ 
+-        <TextView
+-            android:layout_width="0dp"
+-            android:layout_height="wrap_content"
+-            android:layout_weight="1"
+-            android:gravity="center"
+-            android:text="Messages"
+-            android:textColor="@android:color/white"
+-            android:textSize="25sp"
+-            android:textStyle="bold" />
+-    </LinearLayout>
++            <TextView
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:gravity="center"
++                android:text="Messages"
++                android:textColor="@android:color/white"
++                android:textSize="25sp"
++                android:textStyle="bold" />
++
++        </LinearLayout>
+ 
+-    <androidx.recyclerview.widget.RecyclerView
+-        android:id="@+id/recyclerMessages"
+-        android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:layout_marginTop="10dp" />
+-</LinearLayout>
++        <androidx.recyclerview.widget.RecyclerView
++            android:id="@+id/recyclerMessages"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:layout_marginTop="10dp" />
++
++        <Button
++            android:id="@+id/btnLogout"
++            android:layout_width="120dp"
++            android:layout_height="78dp"
++            android:layout_marginTop="10dp"
++            android:backgroundTint="#FF5252"
++            android:text="Log Out"
++            android:textAllCaps="false"
++            android:textColor="#FFFFFF" />
++
++    </LinearLayout>
++
++    <!-- 🌟 Floating New Chat Button -->
++    <ImageView
++        android:id="@+id/btnNewChat"
++        android:layout_width="70dp"
++        android:layout_height="70dp"
++        android:layout_gravity="bottom|end"
++        android:layout_margin="20dp"
++        android:background="@drawable/round_button_bg"
++        android:padding="18dp"
++        android:clickable="true"
++        android:src="@drawable/newmessage"
++        android:tint="#FFFFFF" />
++
++</FrameLayout>
+Index: app/src/main/java/com/example/autocare/MessagesFragment.kt
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>package com.example.autocare\r\n\r\nimport android.os.Bundle\r\nimport android.view.LayoutInflater\r\nimport android.view.View\r\nimport android.view.ViewGroup\r\nimport androidx.fragment.app.Fragment\r\nimport androidx.recyclerview.widget.LinearLayoutManager\r\nimport androidx.recyclerview.widget.RecyclerView\r\nimport com.example.autocare.R\r\nimport com.example.autocare.MessageAdapter\r\nimport com.example.autocare.Message\r\n\r\nclass MessagesFragment : Fragment() {\r\n\r\n    private lateinit var recyclerMessages: RecyclerView\r\n\r\n    override fun onCreateView(\r\n        inflater: LayoutInflater, container: ViewGroup?,\r\n        savedInstanceState: Bundle?\r\n    ): View? {\r\n        val view = inflater.inflate(R.layout.fragment_messages, container, false)\r\n        recyclerMessages = view.findViewById(R.id.recyclerMessages)\r\n\r\n        val messages = listOf(\r\n            Message(\"Sujith Auto\", \"The check engine light is on\", \"08:43\", R.drawable.sujithauto),\r\n            Message(\"Royal Auto Distributors\", \"hello\", \"Tue\", R.drawable.royalauto),\r\n            Message(\"Unique Auto\", \"How much\", \"Sun\", R.drawable.uniqueauto),\r\n            Message(\"Auto Miraj\", \"Okay no problem\", \"23 Mar\", R.drawable.automiraj),\r\n            Message(\"Auto Repair\", \"\uD83D\uDE04\", \"18 Mar\", R.drawable.autorepair)\r\n        )\r\n\r\n        recyclerMessages.layoutManager = LinearLayoutManager(requireContext())\r\n        recyclerMessages.adapter = MessageAdapter(messages) { message ->\r\n\r\n        }\r\n\r\n        view.findViewById<View>(R.id.btnBack).setOnClickListener {\r\n            requireActivity().onBackPressed()\r\n        }\r\n\r\n        return view\r\n    }\r\n}
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/java/com/example/autocare/MessagesFragment.kt b/app/src/main/java/com/example/autocare/MessagesFragment.kt
+--- a/app/src/main/java/com/example/autocare/MessagesFragment.kt	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/java/com/example/autocare/MessagesFragment.kt	(date 1764000625608)
+@@ -1,15 +1,14 @@
+ package com.example.autocare
+ 
++import android.content.Intent
+ import android.os.Bundle
+ import android.view.LayoutInflater
+ import android.view.View
+ import android.view.ViewGroup
++import android.widget.ImageView
+ import androidx.fragment.app.Fragment
+ import androidx.recyclerview.widget.LinearLayoutManager
+ import androidx.recyclerview.widget.RecyclerView
+-import com.example.autocare.R
+-import com.example.autocare.MessageAdapter
+-import com.example.autocare.Message
+ 
+ class MessagesFragment : Fragment() {
+ 
+@@ -19,7 +18,10 @@
+         inflater: LayoutInflater, container: ViewGroup?,
+         savedInstanceState: Bundle?
+     ): View? {
++
+         val view = inflater.inflate(R.layout.fragment_messages, container, false)
++
++        // RecyclerView setup
+         recyclerMessages = view.findViewById(R.id.recyclerMessages)
+ 
+         val messages = listOf(
+@@ -32,13 +34,22 @@
+ 
+         recyclerMessages.layoutManager = LinearLayoutManager(requireContext())
+         recyclerMessages.adapter = MessageAdapter(messages) { message ->
++            // item click here if needed
++        }
+ 
++        // ✔ FIXED - Correct way to access floating button
++        val newChatBtn = view.findViewById<ImageView>(R.id.btnNewChat)
++
++        newChatBtn.setOnClickListener {
++            val intent = Intent(requireContext(), NewChatActivity::class.java)
++            startActivity(intent)
+         }
+ 
++        // Back button
+         view.findViewById<View>(R.id.btnBack).setOnClickListener {
+             requireActivity().onBackPressed()
+         }
+ 
+         return view
+     }
+-}
+\ No newline at end of file
++}
+Index: app/src/main/res/layout/generate_report.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<ScrollView xmlns:android=\"http://schemas.android.com/apk/res/android\"\r\n    android:layout_width=\"match_parent\"\r\n    android:layout_height=\"match_parent\"\r\n    android:background=\"#0F172A\">\r\n\r\n    <LinearLayout\r\n        android:orientation=\"vertical\"\r\n        android:padding=\"20dp\"\r\n        android:layout_width=\"match_parent\"\r\n        android:layout_height=\"wrap_content\">\r\n\r\n\r\n        <RelativeLayout\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\"\r\n            android:layout_marginTop=\"10dp\"\r\n            android:paddingBottom=\"10dp\">\r\n\r\n            <ImageView\r\n                android:id=\"@+id/backBtn\"\r\n                android:layout_width=\"35dp\"\r\n                android:layout_height=\"35dp\"\r\n                android:layout_alignParentStart=\"true\"\r\n                android:layout_centerVertical=\"true\"\r\n                android:padding=\"4dp\"\r\n                android:src=\"@drawable/icback\"\r\n                android:tint=\"#FFFFFF\" />\r\n\r\n\r\n            <TextView\r\n                android:id=\"@+id/tvTitle\"\r\n                android:layout_width=\"wrap_content\"\r\n                android:layout_height=\"wrap_content\"\r\n                android:text=\"Generate Report\"\r\n                android:textSize=\"25sp\"\r\n                android:textStyle=\"bold\"\r\n                android:textColor=\"#FFFFFF\"\r\n                android:layout_centerInParent=\"true\" />\r\n        </RelativeLayout>\r\n\r\n\r\n        <TextView\r\n            android:layout_marginTop=\"25dp\"\r\n            android:text=\"Choose Report Type\"\r\n            android:textColor=\"#FFFFFF\"\r\n            android:textSize=\"18sp\"\r\n            android:textStyle=\"bold\"\r\n            android:layout_width=\"wrap_content\"\r\n            android:layout_height=\"wrap_content\" />\r\n\r\n\r\n        <LinearLayout\r\n            android:id=\"@+id/reportMaintenance\"\r\n            android:layout_marginTop=\"20dp\"\r\n            android:orientation=\"horizontal\"\r\n            android:padding=\"15dp\"\r\n            android:gravity=\"center_vertical\"\r\n            android:background=\"@drawable/rounded_card\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\">\r\n\r\n            <ImageView\r\n                android:layout_width=\"40dp\"\r\n                android:layout_height=\"40dp\"\r\n                android:src=\"@drawable/ic_document\" />\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_marginStart=\"10dp\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_height=\"wrap_content\">\r\n\r\n                <TextView\r\n                    android:text=\"Maintenance Report\"\r\n                    android:textSize=\"16sp\"\r\n                    android:textStyle=\"bold\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n\r\n                <TextView\r\n                    android:text=\"Complete Maintenance History And Upcoming Services\"\r\n                    android:textSize=\"12sp\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n\r\n            <RadioButton\r\n                android:id=\"@+id/radioMaintenance\"\r\n                android:layout_width=\"wrap_content\"\r\n                android:layout_height=\"wrap_content\" />\r\n        </LinearLayout>\r\n\r\n\r\n        <LinearLayout\r\n            android:id=\"@+id/reportServiceSummary\"\r\n            android:layout_marginTop=\"20dp\"\r\n            android:orientation=\"horizontal\"\r\n            android:padding=\"15dp\"\r\n            android:gravity=\"center_vertical\"\r\n            android:background=\"@drawable/rounded_card\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\">\r\n\r\n            <ImageView\r\n                android:layout_width=\"40dp\"\r\n                android:layout_height=\"40dp\"\r\n                android:src=\"@drawable/ic_document\" />\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_marginStart=\"10dp\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_height=\"wrap_content\">\r\n\r\n                <TextView\r\n                    android:text=\"Service Summary\"\r\n                    android:textSize=\"16sp\"\r\n                    android:textStyle=\"bold\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n\r\n                <TextView\r\n                    android:text=\"Summary Of All Services Performed In A Date Range\"\r\n                    android:textSize=\"12sp\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n\r\n            <RadioButton\r\n                android:id=\"@+id/radioServiceSummary\"\r\n                android:layout_width=\"wrap_content\"\r\n                android:layout_height=\"wrap_content\" />\r\n        </LinearLayout>\r\n\r\n\r\n        <LinearLayout\r\n            android:id=\"@+id/reportExpense\"\r\n            android:layout_marginTop=\"20dp\"\r\n            android:orientation=\"horizontal\"\r\n            android:padding=\"15dp\"\r\n            android:gravity=\"center_vertical\"\r\n            android:background=\"@drawable/rounded_card\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\">\r\n\r\n            <ImageView\r\n                android:layout_width=\"40dp\"\r\n                android:layout_height=\"40dp\"\r\n                android:src=\"@drawable/ic_document\" />\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_marginStart=\"10dp\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_height=\"wrap_content\">\r\n\r\n                <TextView\r\n                    android:text=\"Expense Report\"\r\n                    android:textSize=\"16sp\"\r\n                    android:textStyle=\"bold\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n\r\n                <TextView\r\n                    android:text=\"Summary Of All Expenses In A Date Range\"\r\n                    android:textSize=\"12sp\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n\r\n            <RadioButton\r\n                android:id=\"@+id/radioExpense\"\r\n                android:layout_width=\"wrap_content\"\r\n                android:layout_height=\"wrap_content\" />\r\n        </LinearLayout>\r\n\r\n\r\n        <LinearLayout\r\n            android:id=\"@+id/reportOverview\"\r\n            android:layout_marginTop=\"20dp\"\r\n            android:orientation=\"horizontal\"\r\n            android:padding=\"15dp\"\r\n            android:gravity=\"center_vertical\"\r\n            android:background=\"@drawable/rounded_card\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\">\r\n\r\n            <ImageView\r\n                android:layout_width=\"40dp\"\r\n                android:layout_height=\"40dp\"\r\n                android:src=\"@drawable/ic_document\" />\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_marginStart=\"10dp\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_height=\"wrap_content\">\r\n\r\n                <TextView\r\n                    android:text=\"Vehicle Overview\"\r\n                    android:textSize=\"16sp\"\r\n                    android:textStyle=\"bold\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n\r\n                <TextView\r\n                    android:text=\"Complete Vehicle Information And Status\"\r\n                    android:textSize=\"12sp\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n\r\n            <RadioButton\r\n                android:id=\"@+id/radioOverview\"\r\n                android:layout_width=\"wrap_content\"\r\n                android:layout_height=\"wrap_content\" />\r\n        </LinearLayout>\r\n\r\n\r\n        <TextView\r\n            android:layout_marginTop=\"30dp\"\r\n            android:text=\"Report Configuration\"\r\n            android:textColor=\"#FFFFFF\"\r\n            android:textSize=\"18sp\"\r\n            android:textStyle=\"bold\"\r\n            android:layout_width=\"wrap_content\"\r\n            android:layout_height=\"wrap_content\" />\r\n\r\n        <TextView\r\n            android:layout_marginTop=\"10dp\"\r\n            android:text=\"Select Vehicle\"\r\n            android:textColor=\"#B0B0B0\"\r\n            android:layout_width=\"wrap_content\"\r\n            android:layout_height=\"wrap_content\" />\r\n\r\n        <TextView\r\n            android:id=\"@+id/selectVehicle\"\r\n            android:layout_marginTop=\"5dp\"\r\n            android:padding=\"15dp\"\r\n            android:background=\"@drawable/rounded_card\"\r\n            android:text=\"Choose a vehicle\"\r\n            android:textColor=\"#FFFFFF\"\r\n            android:layout_width=\"wrap_content\"\r\n            android:layout_height=\"wrap_content\" />\r\n\r\n\r\n        <LinearLayout\r\n            android:layout_marginTop=\"20dp\"\r\n            android:orientation=\"horizontal\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"wrap_content\"\r\n            android:weightSum=\"2\">\r\n\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_height=\"wrap_content\">\r\n                <TextView\r\n                    android:text=\"Start Date\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n                <TextView\r\n                    android:id=\"@+id/startDate\"\r\n                    android:padding=\"15dp\"\r\n                    android:background=\"@drawable/rounded_card\"\r\n                    android:text=\"mm/dd/yyyy\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"match_parent\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n\r\n            <View\r\n                android:layout_width=\"15dp\"\r\n                android:layout_height=\"1dp\" />\r\n\r\n\r\n            <LinearLayout\r\n                android:orientation=\"vertical\"\r\n                android:layout_weight=\"1\"\r\n                android:layout_width=\"0dp\"\r\n                android:layout_height=\"wrap_content\">\r\n                <TextView\r\n                    android:text=\"End Date\"\r\n                    android:textColor=\"#B0B0B0\"\r\n                    android:layout_width=\"wrap_content\"\r\n                    android:layout_height=\"wrap_content\" />\r\n                <TextView\r\n                    android:id=\"@+id/endDate\"\r\n                    android:padding=\"15dp\"\r\n                    android:background=\"@drawable/rounded_card\"\r\n                    android:text=\"mm/dd/yyyy\"\r\n                    android:textColor=\"#FFFFFF\"\r\n                    android:layout_width=\"match_parent\"\r\n                    android:layout_height=\"wrap_content\" />\r\n            </LinearLayout>\r\n        </LinearLayout>\r\n\r\n        <Button\r\n            android:id=\"@+id/btnGeneratePdf\"\r\n            android:layout_marginTop=\"30dp\"\r\n            android:backgroundTint=\"#F24E4E\"\r\n            android:text=\"Generate PDF Report\"\r\n            android:textColor=\"#FFFFFF\"\r\n            android:layout_width=\"match_parent\"\r\n            android:layout_height=\"50dp\" />\r\n\r\n    </LinearLayout>\r\n\r\n</ScrollView>\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/layout/generate_report.xml b/app/src/main/res/layout/generate_report.xml
+--- a/app/src/main/res/layout/generate_report.xml	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/res/layout/generate_report.xml	(date 1763995720347)
+@@ -1,325 +1,351 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
++<?xml version="1.0" encoding="utf-8"?><ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    xmlns:tools="http://schemas.android.com/tools"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:background="#0F172A">
++    android:background="#0F172A"
++    tools:context=".GenerateReportActivity">
+ 
+     <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
+         android:orientation="vertical"
+-        android:padding="20dp"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content">
+-
+-
+-        <RelativeLayout
++        android:padding="20dp">
++
++        <!-- Back Button + Title -->
++        <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="10dp"
+-            android:paddingBottom="10dp">
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
+ 
+             <ImageView
+                 android:id="@+id/backBtn"
+-                android:layout_width="35dp"
+-                android:layout_height="35dp"
+-                android:layout_alignParentStart="true"
+-                android:layout_centerVertical="true"
++                android:layout_width="32dp"
++                android:layout_height="32dp"
+                 android:padding="4dp"
+                 android:src="@drawable/icback"
+-                android:tint="#FFFFFF" />
+-
++                app:tint="@color/white" />
+ 
+             <TextView
+-                android:id="@+id/tvTitle"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
++                android:layout_marginStart="16dp"
+                 android:text="Generate Report"
+-                android:textSize="25sp"
+-                android:textStyle="bold"
+-                android:textColor="#FFFFFF"
+-                android:layout_centerInParent="true" />
+-        </RelativeLayout>
++                android:textColor="@color/white"
++                android:textSize="22sp"
++                android:textStyle="bold" />
++        </LinearLayout>
+ 
+-
++        <!-- Choose Report Type -->
+         <TextView
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
+             android:layout_marginTop="25dp"
+             android:text="Choose Report Type"
+-            android:textColor="#FFFFFF"
++            android:textColor="@color/white"
+             android:textSize="18sp"
+-            android:textStyle="bold"
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content" />
++            android:textStyle="bold" />
+ 
++        <!-- FIX: RadioGroup to correctly hold all report options -->
++        <RadioGroup
++            android:id="@+id/reportTypeRadioGroup"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="15dp">
+ 
+-        <LinearLayout
+-            android:id="@+id/reportMaintenance"
+-            android:layout_marginTop="20dp"
+-            android:orientation="horizontal"
+-            android:padding="15dp"
+-            android:gravity="center_vertical"
+-            android:background="@drawable/rounded_card"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content">
++            <!-- Report Option Card 1: Maintenance Report -->
++            <LinearLayout
++                android:id="@+id/reportMaintenanceLayout"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:background="@drawable/rounded_card"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:padding="16dp">
+ 
+-            <ImageView
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:src="@drawable/ic_document" />
++                <ImageView
++                    android:layout_width="40dp"
++                    android:layout_height="40dp"
++                    android:src="@drawable/ic_document"
++                    app:tint="#5A83FF" />
+ 
+-            <LinearLayout
+-                android:orientation="vertical"
+-                android:layout_marginStart="10dp"
+-                android:layout_width="0dp"
+-                android:layout_weight="1"
+-                android:layout_height="wrap_content">
++                <LinearLayout
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="16dp"
++                    android:layout_weight="1"
++                    android:orientation="vertical">
+ 
+-                <TextView
+-                    android:text="Maintenance Report"
+-                    android:textSize="16sp"
+-                    android:textStyle="bold"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-
+-                <TextView
+-                    android:text="Complete Maintenance History And Upcoming Services"
+-                    android:textSize="12sp"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-            </LinearLayout>
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:tag="report_title_tag"
++                        android:text="Maintenance Report"
++                        android:textColor="@color/white"
++                        android:textSize="16sp"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:text="Complete Maintenance History And Upcoming Services"
++                        android:textColor="#B0B0B0"
++                        android:textSize="12sp" />
++                </LinearLayout>
+ 
+-            <RadioButton
+-                android:id="@+id/radioMaintenance"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content" />
+-        </LinearLayout>
++                <RadioButton
++                    android:id="@+id/radioMaintenance"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:buttonTint="@color/white" />
++            </LinearLayout>
+ 
+-
+-        <LinearLayout
+-            android:id="@+id/reportServiceSummary"
+-            android:layout_marginTop="20dp"
+-            android:orientation="horizontal"
+-            android:padding="15dp"
+-            android:gravity="center_vertical"
+-            android:background="@drawable/rounded_card"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content">
++            <!-- Report Option Card 2: Service Summary -->
++            <LinearLayout
++                android:id="@+id/reportServiceSummaryLayout"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="10dp"
++                android:background="@drawable/rounded_card"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:padding="16dp">
+ 
+-            <ImageView
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:src="@drawable/ic_document" />
++                <ImageView
++                    android:layout_width="40dp"
++                    android:layout_height="40dp"
++                    android:src="@drawable/ic_document"
++                    app:tint="#5A83FF" />
+ 
+-            <LinearLayout
+-                android:orientation="vertical"
+-                android:layout_marginStart="10dp"
+-                android:layout_width="0dp"
+-                android:layout_weight="1"
+-                android:layout_height="wrap_content">
++                <LinearLayout
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="16dp"
++                    android:layout_weight="1"
++                    android:orientation="vertical">
+ 
+-                <TextView
+-                    android:text="Service Summary"
+-                    android:textSize="16sp"
+-                    android:textStyle="bold"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-
+-                <TextView
+-                    android:text="Summary Of All Services Performed In A Date Range"
+-                    android:textSize="12sp"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-            </LinearLayout>
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:tag="report_title_tag"
++                        android:text="Service Summary"
++                        android:textColor="@color/white"
++                        android:textSize="16sp"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:text="Summary Of All Services Performed In A Date Range"
++                        android:textColor="#B0B0B0"
++                        android:textSize="12sp" />
++                </LinearLayout>
+ 
+-            <RadioButton
+-                android:id="@+id/radioServiceSummary"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content" />
+-        </LinearLayout>
++                <RadioButton
++                    android:id="@+id/radioServiceSummary"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:buttonTint="@color/white" />
++            </LinearLayout>
+ 
+-
+-        <LinearLayout
+-            android:id="@+id/reportExpense"
+-            android:layout_marginTop="20dp"
+-            android:orientation="horizontal"
+-            android:padding="15dp"
+-            android:gravity="center_vertical"
+-            android:background="@drawable/rounded_card"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content">
++            <!-- Report Option Card 3: Expense Report -->
++            <LinearLayout
++                android:id="@+id/reportExpenseLayout"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="10dp"
++                android:background="@drawable/rounded_card"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:padding="16dp">
+ 
+-            <ImageView
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:src="@drawable/ic_document" />
++                <ImageView
++                    android:layout_width="40dp"
++                    android:layout_height="40dp"
++                    android:src="@drawable/ic_document"
++                    app:tint="#5A83FF" />
+ 
+-            <LinearLayout
+-                android:orientation="vertical"
+-                android:layout_marginStart="10dp"
+-                android:layout_width="0dp"
+-                android:layout_weight="1"
+-                android:layout_height="wrap_content">
++                <LinearLayout
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="16dp"
++                    android:layout_weight="1"
++                    android:orientation="vertical">
+ 
+-                <TextView
+-                    android:text="Expense Report"
+-                    android:textSize="16sp"
+-                    android:textStyle="bold"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-
+-                <TextView
+-                    android:text="Summary Of All Expenses In A Date Range"
+-                    android:textSize="12sp"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-            </LinearLayout>
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:tag="report_title_tag"
++                        android:text="Expense Report"
++                        android:textColor="@color/white"
++                        android:textSize="16sp"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:text="Summary Of All Expenses In A Date Range"
++                        android:textColor="#B0B0B0"
++                        android:textSize="12sp" />
++                </LinearLayout>
+ 
+-            <RadioButton
+-                android:id="@+id/radioExpense"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content" />
+-        </LinearLayout>
++                <RadioButton
++                    android:id="@+id/radioExpense"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:buttonTint="@color/white" />
++            </LinearLayout>
+ 
+-
+-        <LinearLayout
+-            android:id="@+id/reportOverview"
+-            android:layout_marginTop="20dp"
+-            android:orientation="horizontal"
+-            android:padding="15dp"
+-            android:gravity="center_vertical"
+-            android:background="@drawable/rounded_card"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content">
++            <!-- Report Option Card 4: Vehicle Overview -->
++            <LinearLayout
++                android:id="@+id/reportOverviewLayout"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="10dp"
++                android:background="@drawable/rounded_card"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:padding="16dp">
+ 
+-            <ImageView
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:src="@drawable/ic_document" />
++                <ImageView
++                    android:layout_width="40dp"
++                    android:layout_height="40dp"
++                    android:src="@drawable/ic_document"
++                    app:tint="#5A83FF" />
+ 
+-            <LinearLayout
+-                android:orientation="vertical"
+-                android:layout_marginStart="10dp"
+-                android:layout_width="0dp"
+-                android:layout_weight="1"
+-                android:layout_height="wrap_content">
++                <LinearLayout
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="16dp"
++                    android:layout_weight="1"
++                    android:orientation="vertical">
+ 
+-                <TextView
+-                    android:text="Vehicle Overview"
+-                    android:textSize="16sp"
+-                    android:textStyle="bold"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-
+-                <TextView
+-                    android:text="Complete Vehicle Information And Status"
+-                    android:textSize="12sp"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
+-            </LinearLayout>
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:tag="report_title_tag"
++                        android:text="Vehicle Overview"
++                        android:textColor="@color/white"
++                        android:textSize="16sp"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="wrap_content"
++                        android:layout_height="wrap_content"
++                        android:text="Complete Vehicle Information And Status"
++                        android:textColor="#B0B0B0"
++                        android:textSize="12sp" />
++                </LinearLayout>
+ 
+-            <RadioButton
+-                android:id="@+id/radioOverview"
+-                android:layout_width="wrap_content"
+-                android:layout_height="wrap_content" />
+-        </LinearLayout>
++                <RadioButton
++                    android:id="@+id/radioOverview"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:buttonTint="@color/white" />
++            </LinearLayout>
++        </RadioGroup>
+ 
+-
++        <!-- Report Configuration -->
+         <TextView
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
+             android:layout_marginTop="30dp"
+             android:text="Report Configuration"
+-            android:textColor="#FFFFFF"
++            android:textColor="@color/white"
+             android:textSize="18sp"
+-            android:textStyle="bold"
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content" />
++            android:textStyle="bold" />
+ 
+         <TextView
+-            android:layout_marginTop="10dp"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="15dp"
+             android:text="Select Vehicle"
+-            android:textColor="#B0B0B0"
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content" />
++            android:textColor="#B0B0B0" />
+ 
+-        <TextView
+-            android:id="@+id/selectVehicle"
++        <!-- Spinner for vehicle selection -->
++        <!-- Spinner for vehicle selection -->
++        <Spinner
++            android:id="@+id/spinnerVehicles"
+             android:layout_marginTop="5dp"
+             android:padding="15dp"
+             android:background="@drawable/rounded_card"
+-            android:text="Choose a vehicle"
+-            android:textColor="#FFFFFF"
+-            android:layout_width="wrap_content"
++            android:spinnerMode="dropdown"
++            android:popupBackground="@android:color/white"
++            android:layout_width="match_parent"
+             android:layout_height="wrap_content" />
+ 
+ 
++        <!-- Dates Row -->
+         <LinearLayout
+-            android:layout_marginTop="20dp"
+-            android:orientation="horizontal"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:weightSum="2">
++            android:layout_marginTop="20dp"
++            android:orientation="horizontal">
+ 
+-
++            <!-- Start Date -->
+             <LinearLayout
+-                android:orientation="vertical"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginEnd="8dp"
+                 android:layout_weight="1"
+-                android:layout_width="0dp"
+-                android:layout_height="wrap_content">
++                android:orientation="vertical">
++
+                 <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginBottom="4dp"
+                     android:text="Start Date"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
++                    android:textColor="#B0B0B0" />
++
+                 <TextView
+                     android:id="@+id/startDate"
+-                    android:padding="15dp"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
+                     android:background="@drawable/rounded_card"
++                    android:padding="15dp"
+                     android:text="mm/dd/yyyy"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content" />
++                    android:textColor="@color/white" />
+             </LinearLayout>
+ 
+-            <View
+-                android:layout_width="15dp"
+-                android:layout_height="1dp" />
+-
+-
++            <!-- End Date -->
+             <LinearLayout
+-                android:orientation="vertical"
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="8dp"
+                 android:layout_weight="1"
+-                android:layout_width="0dp"
+-                android:layout_height="wrap_content">
++                android:orientation="vertical">
++
+                 <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginBottom="4dp"
+                     android:text="End Date"
+-                    android:textColor="#B0B0B0"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content" />
++                    android:textColor="#B0B0B0" />
++
+                 <TextView
+                     android:id="@+id/endDate"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/rounded_card"
+                     android:padding="15dp"
+-                    android:background="@drawable/rounded_card"
+                     android:text="mm/dd/yyyy"
+-                    android:textColor="#FFFFFF"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content" />
++                    android:textColor="@color/white" />
+             </LinearLayout>
+         </LinearLayout>
+ 
+-        <Button
++        <!-- FIX: Using MaterialButton for better styling -->
++        <com.google.android.material.button.MaterialButton
+             android:id="@+id/btnGeneratePdf"
++            android:layout_width="match_parent"
++            android:layout_height="60dp"
+             android:layout_marginTop="30dp"
+-            android:backgroundTint="#F24E4E"
+             android:text="Generate PDF Report"
+-            android:textColor="#FFFFFF"
+-            android:layout_width="match_parent"
+-            android:layout_height="50dp" />
++            android:textColor="@color/white"
++            android:textSize="16sp"
++            app:backgroundTint="#F24E4E"
++            app:cornerRadius="12dp" />
+ 
+     </LinearLayout>
+ 
+-</ScrollView>
++</ScrollView>
+\ No newline at end of file
+Index: app/src/main/res/layout/item_message.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+><?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<androidx.constraintlayout.widget.ConstraintLayout\r\n    xmlns:android=\"http://schemas.android.com/apk/res/android\"\r\n    xmlns:app=\"http://schemas.android.com/apk/res-auto\"\r\n    android:id=\"@+id/msgbox\"\r\n    android:layout_width=\"match_parent\"\r\n    android:layout_height=\"wrap_content\"\r\n    android:padding=\"12dp\"\r\n    android:clickable=\"true\">\r\n\r\n\r\n    <com.google.android.material.imageview.ShapeableImageView\r\n        android:id=\"@+id/profileImage\"\r\n        android:layout_width=\"50dp\"\r\n        android:layout_height=\"50dp\"\r\n        android:src=\"@drawable/icon_profile\"\r\n        android:scaleType=\"centerCrop\"\r\n        android:layout_marginEnd=\"12dp\"\r\n        app:shapeAppearanceOverlay=\"@style/CircularImage\"\r\n        app:layout_constraintStart_toStartOf=\"parent\"\r\n        app:layout_constraintTop_toTopOf=\"parent\"\r\n        app:layout_constraintBottom_toBottomOf=\"parent\" />\r\n\r\n    <TextView\r\n        android:id=\"@+id/tvName\"\r\n        android:layout_width=\"0dp\"\r\n        android:layout_height=\"wrap_content\"\r\n        android:text=\"Sujith Auto\"\r\n        android:textStyle=\"bold\"\r\n        android:textSize=\"16sp\"\r\n        app:layout_constraintStart_toEndOf=\"@id/profileImage\"\r\n        app:layout_constraintTop_toTopOf=\"@id/profileImage\"\r\n        app:layout_constraintEnd_toEndOf=\"parent\" />\r\n\r\n    <TextView\r\n        android:id=\"@+id/tvLastMessage\"\r\n        android:layout_width=\"0dp\"\r\n        android:layout_height=\"wrap_content\"\r\n        android:text=\"Hello there!\"\r\n        android:textSize=\"14sp\"\r\n        android:textColor=\"@android:color/darker_gray\"\r\n        app:layout_constraintStart_toStartOf=\"@id/tvName\"\r\n        app:layout_constraintTop_toBottomOf=\"@id/tvName\"\r\n        app:layout_constraintEnd_toStartOf=\"@id/tvTime\"\r\n        app:layout_constraintBottom_toBottomOf=\"@id/profileImage\" />\r\n\r\n    <TextView\r\n        android:id=\"@+id/tvTime\"\r\n        android:layout_width=\"wrap_content\"\r\n        android:layout_height=\"wrap_content\"\r\n        android:text=\"08:43\"\r\n        android:textSize=\"12sp\"\r\n        android:textColor=\"@android:color/darker_gray\"\r\n        app:layout_constraintEnd_toEndOf=\"parent\"\r\n        app:layout_constraintTop_toTopOf=\"@id/tvName\" />\r\n\r\n</androidx.constraintlayout.widget.ConstraintLayout>\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/src/main/res/layout/item_message.xml b/app/src/main/res/layout/item_message.xml
+--- a/app/src/main/res/layout/item_message.xml	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/src/main/res/layout/item_message.xml	(date 1763993382947)
+@@ -8,7 +8,7 @@
+     android:padding="12dp"
+     android:clickable="true">
+ 
+-
++    <!-- Circular Profile Image -->
+     <com.google.android.material.imageview.ShapeableImageView
+         android:id="@+id/profileImage"
+         android:layout_width="50dp"
+Index: app/build.gradle.kts
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>plugins {\r\n    alias(libs.plugins.android.application)\r\n    alias(libs.plugins.kotlin.android)\r\n    id(\"kotlin-kapt\")\r\n    id(\"com.google.gms.google-services\")\r\n}\r\n\r\nandroid {\r\n    namespace = \"com.example.autocare\"\r\n    compileSdk = 36\r\n\r\n    defaultConfig {\r\n        applicationId = \"com.example.autocare\"\r\n        minSdk = 24\r\n        targetSdk = 36\r\n        versionCode = 1\r\n        versionName = \"1.0\"\r\n\r\n        testInstrumentationRunner = \"androidx.test.runner.AndroidJUnitRunner\"\r\n    }\r\n\r\n    buildTypes {\r\n        release {\r\n            isMinifyEnabled = false\r\n            proguardFiles(\r\n                getDefaultProguardFile(\"proguard-android-optimize.txt\"),\r\n                \"proguard-rules.pro\"\r\n            )\r\n        }\r\n    }\r\n\r\n    compileOptions {\r\n        sourceCompatibility = JavaVersion.VERSION_11\r\n        targetCompatibility = JavaVersion.VERSION_11\r\n    }\r\n\r\n    kotlinOptions {\r\n        jvmTarget = \"11\"\r\n    }\r\n    buildFeatures {\r\n        viewBinding = true\r\n}\r\n\r\n    }\r\n\r\ndependencies {\r\n    // Core Android\r\n    implementation(libs.androidx.core.ktx)\r\n    implementation(libs.androidx.appcompat)\r\n    implementation(libs.material)\r\n    implementation(libs.androidx.activity)\r\n    implementation(libs.androidx.constraintlayout)\r\n    implementation(libs.play.services.maps)\r\n    implementation(libs.play.services.location)\r\n\r\n    // Firebase (BoM manages versions)\r\n    implementation(platform(\"com.google.firebase:firebase-bom:33.4.0\"))\r\n    implementation(\"com.google.firebase:firebase-auth-ktx\")\r\n    implementation(\"com.google.firebase:firebase-firestore-ktx\")\r\n    implementation(\"com.google.firebase:firebase-storage-ktx\")\r\n    implementation(\"com.google.firebase:firebase-database-ktx\")\r\n\r\n    // Supabase\r\n    implementation(\"io.github.jan-tennert.supabase:storage-kt:2.0.0\")\r\n    implementation(\"io.github.jan-tennert.supabase:realtime-kt:2.0.0\")\r\n\r\n    // Ktor\r\n    implementation(\"io.ktor:ktor-client-android:2.3.7\")\r\n    implementation(\"io.ktor:ktor-client-core:2.3.7\")\r\n    implementation(\"io.ktor:ktor-utils:2.3.7\")\r\n\r\n    // Image loading\r\n    implementation(\"io.coil-kt:coil:2.4.0\")\r\n    implementation(\"com.github.bumptech.glide:glide:4.16.0\")\r\n    kapt(\"com.github.bumptech.glide:compiler:4.16.0\")\r\n\r\n    // RecyclerView & CardView\r\n    implementation(\"androidx.recyclerview:recyclerview:1.3.0\")\r\n    implementation(\"androidx.cardview:cardview:1.0.0\")\r\n\r\n    // AndroidX Credentials (Google Sign-In)\r\n    implementation(libs.androidx.credentials)\r\n    implementation(libs.androidx.credentials.play.services.auth)\r\n    implementation(libs.googleid)\r\n\r\n    // Testing\r\n    testImplementation(libs.junit)\r\n    androidTestImplementation(libs.androidx.junit)\r\n    androidTestImplementation(libs.androidx.espresso.core)\r\n}\r\n\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+--- a/app/build.gradle.kts	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/app/build.gradle.kts	(date 1763995370752)
+@@ -72,6 +72,7 @@
+     // Image loading
+     implementation("io.coil-kt:coil:2.4.0")
+     implementation("com.github.bumptech.glide:glide:4.16.0")
++    implementation(libs.androidx.ui.text)
+     kapt("com.github.bumptech.glide:compiler:4.16.0")
+ 
+     // RecyclerView & CardView
+@@ -87,5 +88,9 @@
+     testImplementation(libs.junit)
+     androidTestImplementation(libs.androidx.junit)
+     androidTestImplementation(libs.androidx.espresso.core)
++
++    implementation("com.itextpdf:itext7-core:7.2.5")
++// For PDF generation
++    implementation("com.google.android.material:material:1.10.0")
+ }
+ 
+Index: gradle/libs.versions.toml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>[versions]\r\nagp = \"8.11.2\"\r\nkotlin = \"1.9.24\"\r\ncoreKtx = \"1.17.0\"\r\njunit = \"4.13.2\"\r\njunitVersion = \"1.3.0\"\r\nespressoCore = \"3.7.0\"\r\nappcompat = \"1.7.1\"\r\nmaterial = \"1.13.0\"\r\nactivity = \"1.11.0\"\r\nconstraintlayout = \"2.2.1\"\r\nplayServicesMaps = \"19.2.0\"\r\nfirebaseDatabaseKtx = \"22.0.1\"\r\nfirebaseDatabase = \"22.0.1\"\r\nfirebaseAuth = \"24.0.1\"\r\ncredentials = \"1.5.0\"\r\ncredentialsPlayServicesAuth = \"1.5.0\"\r\ngoogleid = \"1.1.1\"\r\nfirebaseFirestore = \"26.0.2\"\r\nplayServicesLocation = \"21.3.0\"\r\nfirebaseStorageKtx = \"22.0.1\"\r\nfirebaseStorage = \"22.0.1\"\r\n\r\n[libraries]\r\nandroidx-core-ktx = { group = \"androidx.core\", name = \"core-ktx\", version.ref = \"coreKtx\" }\r\njunit = { group = \"junit\", name = \"junit\", version.ref = \"junit\" }\r\nandroidx-junit = { group = \"androidx.test.ext\", name = \"junit\", version.ref = \"junitVersion\" }\r\nandroidx-espresso-core = { group = \"androidx.test.espresso\", name = \"espresso-core\", version.ref = \"espressoCore\" }\r\nandroidx-appcompat = { group = \"androidx.appcompat\", name = \"appcompat\", version.ref = \"appcompat\" }\r\nmaterial = { group = \"com.google.android.material\", name = \"material\", version.ref = \"material\" }\r\nandroidx-activity = { group = \"androidx.activity\", name = \"activity\", version.ref = \"activity\" }\r\nandroidx-constraintlayout = { group = \"androidx.constraintlayout\", name = \"constraintlayout\", version.ref = \"constraintlayout\" }\r\nplay-services-maps = { group = \"com.google.android.gms\", name = \"play-services-maps\", version.ref = \"playServicesMaps\" }\r\nfirebase-database-ktx = { group = \"com.google.firebase\", name = \"firebase-database-ktx\", version.ref = \"firebaseDatabaseKtx\" }\r\nfirebase-database = { group = \"com.google.firebase\", name = \"firebase-database\", version.ref = \"firebaseDatabase\" }\r\nfirebase-auth = { group = \"com.google.firebase\", name = \"firebase-auth\", version.ref = \"firebaseAuth\" }\r\nandroidx-credentials = { group = \"androidx.credentials\", name = \"credentials\", version.ref = \"credentials\" }\r\nandroidx-credentials-play-services-auth = { group = \"androidx.credentials\", name = \"credentials-play-services-auth\", version.ref = \"credentialsPlayServicesAuth\" }\r\ngoogleid = { group = \"com.google.android.libraries.identity.googleid\", name = \"googleid\", version.ref = \"googleid\" }\r\nfirebase-firestore = { group = \"com.google.firebase\", name = \"firebase-firestore\", version.ref = \"firebaseFirestore\" }\r\nplay-services-location = { group = \"com.google.android.gms\", name = \"play-services-location\", version.ref = \"playServicesLocation\" }\r\nfirebase-storage-ktx = { group = \"com.google.firebase\", name = \"firebase-storage-ktx\", version.ref = \"firebaseStorageKtx\" }\r\nfirebase-storage = { group = \"com.google.firebase\", name = \"firebase-storage\", version.ref = \"firebaseStorage\" }\r\n\r\n[plugins]\r\nandroid-application = { id = \"com.android.application\", version.ref = \"agp\" }\r\nkotlin-android = { id = \"org.jetbrains.kotlin.android\", version.ref = \"kotlin\" }\r\n\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+--- a/gradle/libs.versions.toml	(revision d8bfcdec5954fef73e9381102356281a85b964b7)
++++ b/gradle/libs.versions.toml	(date 1763995370711)
+@@ -20,6 +20,7 @@
+ playServicesLocation = "21.3.0"
+ firebaseStorageKtx = "22.0.1"
+ firebaseStorage = "22.0.1"
++uiText = "1.9.5"
+ 
+ [libraries]
+ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+@@ -41,6 +42,7 @@
+ play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
+ firebase-storage-ktx = { group = "com.google.firebase", name = "firebase-storage-ktx", version.ref = "firebaseStorageKtx" }
+ firebase-storage = { group = "com.google.firebase", name = "firebase-storage", version.ref = "firebaseStorage" }
++androidx-ui-text = { group = "androidx.compose.ui", name = "ui-text", version.ref = "uiText" }
+ 
+ [plugins]
+ android-application = { id = "com.android.application", version.ref = "agp" }

@@ -39,12 +39,12 @@ class ReminderAdapter(private val reminders: MutableList<Reminder>) :
         holder.tvDesc.text = item.description
         holder.tvDetails.text = "Due : ${item.dueDate}   Type : ${item.type}"
 
-        // Update Status Badge
+
         updateStatusBadge(holder, item)
 
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
 
-        // Mark Done Button
+
         holder.btnMarkDone.setOnClickListener {
             val pos = holder.adapterPosition
             if (pos != RecyclerView.NO_POSITION) {
@@ -61,7 +61,7 @@ class ReminderAdapter(private val reminders: MutableList<Reminder>) :
             }
         }
 
-        // Delete Button
+
         holder.btnDelete.setOnClickListener {
             val pos = holder.adapterPosition
             if (pos != RecyclerView.NO_POSITION) {

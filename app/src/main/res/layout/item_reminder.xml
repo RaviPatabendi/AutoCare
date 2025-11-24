@@ -14,7 +14,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
-        <!-- Title Row -->
+
         <LinearLayout
             android:orientation="horizontal"
             android:layout_width="match_parent"
@@ -47,7 +47,7 @@
                 android:minWidth="60dp" />
         </LinearLayout>
 
-        <!-- Vehicle and Details -->
+
         <TextView
             android:id="@+id/tvVehicle"
             android:layout_width="wrap_content"
@@ -75,7 +75,7 @@
             android:textSize="13sp"
             android:layout_marginTop="2dp" />
 
-        <!-- Buttons Row -->
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

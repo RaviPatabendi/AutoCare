@@ -29,7 +29,7 @@ class AddServiceActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            // Send back result to previous activity (MechanicProfileActivity)
+
             val resultIntent = Intent()
             resultIntent.putExtra("newService", serviceName)
             setResult(Activity.RESULT_OK, resultIntent)

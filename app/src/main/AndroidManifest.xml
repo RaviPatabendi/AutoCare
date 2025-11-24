@@ -45,26 +45,30 @@
         <activity android:name=".Onboard.UserSelectionActivity" android:exported="false"/>
         <activity android:name=".EditProfileActivity" android:exported="false"/>
         <activity android:name=".MyVehicleActivity" android:exported="false"/>
-        <activity android:name=".AboutAutoCareActivity" />
-        <activity android:name=".ContactSupportActivity" />
-        <activity android:name=".RemindersActivity" />
-        <activity android:name=".AddReminderActivity" />
-        <activity android:name=".GenerateReportActivity" />
-        <activity android:name=".FindMechanicActivity" />
-        <activity android:name=".MapViewActivity" />
-        <activity android:name=".Onboard.MechanicSignUpActivity"/>
-        <activity android:name=".Onboard.MechanicLoginActivity"/>
-        <activity android:name=".mechanic.MechanicDashboardActivity"/>
-        <activity android:name=".Onboard.MapPickerActivity"/>
-        <activity android:name=".mechanic.MechanicProfileActivity"/>
-        <activity android:name=".mechanic.EditMechanicProfileActivity"/>
-        <activity android:name=".mechanic.AddServiceActivity"/>
-        <activity android:name=".MechanicBookingActivity"/>
-        <activity android:name=".FeedbackActivity"/>
+        <activity android:name=".AboutAutoCareActivity" android:exported="false"/>
+        <activity android:name=".ContactSupportActivity" android:exported="false"/>
+        <activity android:name=".RemindersActivity" android:exported="false"/>
+        <activity android:name=".AddReminderActivity" android:exported="false"/>
+        <activity android:name=".GenerateReportActivity" android:exported="false"/>
+        <activity android:name=".FindMechanicActivity" android:exported="false"/>
+        <activity android:name=".MapViewActivity" android:exported="false"/>
+        <activity android:name=".Onboard.MechanicSignUpActivity" android:exported="false"/>
+        <activity android:name=".Onboard.MechanicLoginActivity" android:exported="false"/>
+        <activity android:name=".mechanic.MechanicDashboardActivity" android:exported="false"/>
+        <activity android:name=".Onboard.MapPickerActivity" android:exported="false"/>
+        <activity android:name=".mechanic.MechanicProfileActivity" android:exported="false"/>
+        <activity android:name=".mechanic.EditMechanicProfileActivity" android:exported="false"/>
+        <activity android:name=".mechanic.AddServiceActivity" android:exported="false"/>
+        <activity android:name=".MechanicBookingActivity" android:exported="false"/>
+        <activity android:name=".FeedbackActivity" android:exported="false"/>
+        <activity android:name=".mechanic.AddGarageActivity" android:exported="false"/>
+        <activity android:name=".mechanic.MechanicMessageActivity" android:exported="false"/>
+        <activity android:name=".NewChatActivity" android:exported="false"/>
 
 
-        <receiver android:name=".ReminderReceiver" />
-        <receiver android:name=".TestReceiver" />
+
+        <receiver android:name=".ReminderReceiver" android:exported="false"/>
+        <receiver android:name=".TestReceiver" android:exported="false"/>
 
     </application>
 </manifest>

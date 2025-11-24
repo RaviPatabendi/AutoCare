@@ -41,7 +41,7 @@ class EditProfileActivity : AppCompatActivity() {
         uploadButton = findViewById(R.id.btnSaveProfile)
         nameEditText = findViewById(R.id.editProfileName)
 
-        // Pre-fill current name if passed
+
         intent.getStringExtra("currentName")?.let {
             nameEditText.setText(it)
         }

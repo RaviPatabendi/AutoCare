@@ -1,15 +1,14 @@
 package com.example.autocare
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.example.autocare.R
-import com.example.autocare.MessageAdapter
-import com.example.autocare.Message
 
 class MessagesFragment : Fragment() {
 
@@ -19,7 +18,10 @@ class MessagesFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
+
         val view = inflater.inflate(R.layout.fragment_messages, container, false)
+
+        // RecyclerView setup
         recyclerMessages = view.findViewById(R.id.recyclerMessages)
 
         val messages = listOf(
@@ -32,9 +34,18 @@ class MessagesFragment : Fragment() {
 
         recyclerMessages.layoutManager = LinearLayoutManager(requireContext())
         recyclerMessages.adapter = MessageAdapter(messages) { message ->
-            // Handle message click → e.g. open ChatActivity
+            // item click here if needed
         }
 
+        // ✔ FIXED - Correct way to access floating button
+        val newChatBtn = view.findViewById<ImageView>(R.id.btnNewChat)
+
+        newChatBtn.setOnClickListener {
+            val intent = Intent(requireContext(), NewChatActivity::class.java)
+            startActivity(intent)
+        }
+
+        // Back button
         view.findViewById<View>(R.id.btnBack).setOnClickListener {
             requireActivity().onBackPressed()
         }

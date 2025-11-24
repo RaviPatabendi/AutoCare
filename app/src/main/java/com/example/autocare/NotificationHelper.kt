@@ -8,7 +8,7 @@ import android.os.Build
 object NotificationHelper {
 
     fun createNotificationChannel(context: Context) {
-        // Android 8.0+ devices only
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channelId = "reminder_channel"
             val channelName = "Reminder Channel"

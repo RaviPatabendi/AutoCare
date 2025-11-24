@@ -44,7 +44,7 @@ class EditMechanicProfileActivity : AppCompatActivity() {
         uploadButton = findViewById(R.id.btnSaveMechanicProfile)
         nameEditText = findViewById(R.id.editMechanicName)
 
-        // Pre-fill name
+
         intent.getStringExtra("currentName")?.let {
             nameEditText.setText(it)
         }

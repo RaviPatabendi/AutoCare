@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Circular Profile Image -->
+
             <ImageView
                 android:id="@+id/imgAvatar"
                 android:layout_width="100dp"
@@ -84,7 +84,7 @@
                     android:paddingBottom="8dp" />
             </HorizontalScrollView>
 
-            <!-- Add Service Button -->
+
             <LinearLayout
                 android:id="@+id/btnAddService"
                 android:layout_width="wrap_content"
@@ -155,7 +155,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Buttons -->
+
             <LinearLayout
                 android:id="@+id/btnEditProfile"
                 android:layout_width="match_parent"
@@ -181,7 +181,7 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- Change Password -->
+
             <LinearLayout
                 android:id="@+id/btnChangePassword"
                 android:layout_width="match_parent"
@@ -206,7 +206,7 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- Contact Support -->
+
             <LinearLayout
                 android:id="@+id/btnSupport"
                 android:layout_width="match_parent"
@@ -232,7 +232,7 @@
                     android:textSize="14sp" />
             </LinearLayout>
 
-            <!-- About -->
+
             <LinearLayout
                 android:id="@+id/btnAbout"
                 android:layout_width="match_parent"

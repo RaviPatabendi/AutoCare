@@ -13,7 +13,7 @@
         android:orientation="vertical">
 
 
-        <!-- Page Title -->
+
         <TextView
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
@@ -27,7 +27,7 @@
             android:paddingBottom="25dp"/>
 
 
-        <!-- Vehicle Spinner -->
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="55dp"
@@ -47,7 +47,7 @@
                 />
         </LinearLayout>
 
-        <!-- Select Date -->
+
         <EditText
             android:id="@+id/etDate"
             android:layout_width="match_parent"
@@ -60,7 +60,7 @@
             android:focusable="false"
             android:layout_marginBottom="18dp"/>
 
-        <!-- Select Time -->
+
         <EditText
             android:id="@+id/etTime"
             android:layout_width="match_parent"

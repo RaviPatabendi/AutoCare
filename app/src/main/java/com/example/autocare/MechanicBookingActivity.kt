@@ -47,9 +47,7 @@ class MechanicBookingActivity : AppCompatActivity() {
         }
     }
 
-    // --------------------------------------------------------------------
-    // 🔥 Load Vehicle List from Firebase
-    // --------------------------------------------------------------------
+
     private fun loadVehiclesFromFirebase() {
         val userId = FirebaseAuth.getInstance().currentUser?.uid
 
@@ -103,9 +101,7 @@ class MechanicBookingActivity : AppCompatActivity() {
     }
 
 
-    // --------------------------------------------------------------------
-    // 📅 Date Picker
-    // --------------------------------------------------------------------
+
     private fun pickDate() {
         val calendar = java.util.Calendar.getInstance()
         val year = calendar.get(java.util.Calendar.YEAR)
@@ -117,9 +113,7 @@ class MechanicBookingActivity : AppCompatActivity() {
         }, year, month, day).show()
     }
 
-    // --------------------------------------------------------------------
-    // ⏰ Time Picker
-    // --------------------------------------------------------------------
+
     private fun pickTime() {
         val calendar = java.util.Calendar.getInstance()
         val hour = calendar.get(java.util.Calendar.HOUR_OF_DAY)
@@ -130,9 +124,7 @@ class MechanicBookingActivity : AppCompatActivity() {
         }, hour, minute, true).show()
     }
 
-    // --------------------------------------------------------------------
-    // 🚗 Save Booking
-    // --------------------------------------------------------------------
+
     private fun bookService() {
         if (vehicleList.isEmpty()) {
             Toast.makeText(this, "Add a vehicle first", Toast.LENGTH_SHORT).show()

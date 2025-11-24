@@ -82,10 +82,10 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
                 android:background="@drawable/bg_card_profile"
                 android:orientation="vertical"
-                android:padding="16dp"
-                android:layout_marginBottom="16dp">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -98,12 +98,11 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
                     android:text="@string/vehicle_registration_management_n_maintenance_reminders_predictions_n_nearby_mechanics_search_n_in_app_chat_with_mechanics_n_service_history_tracking_n_pdf_reports_in_app_notifications"
                     android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:layout_marginTop="8dp" />
+                    android:textSize="16sp" />
             </LinearLayout>
-
 
             <LinearLayout
                 android:layout_width="match_parent"

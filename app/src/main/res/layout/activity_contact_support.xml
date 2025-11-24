@@ -7,7 +7,7 @@
     android:background="#0F172A"
     android:padding="16dp">
 
-    <!-- Back Button -->
+
     <ImageView
         android:id="@+id/btnBack"
         android:layout_width="28dp"
@@ -18,7 +18,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
-    <!-- Title -->
+
     <TextView
         android:id="@+id/tvTitle"
         android:layout_width="wrap_content"
@@ -33,7 +33,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <!-- Scrollable Content -->
+
     <ScrollView
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -50,7 +50,7 @@
             android:orientation="vertical"
             android:paddingBottom="24dp">
 
-            <!-- Support Info Card -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -78,7 +78,7 @@
                     android:layout_marginTop="8dp" />
             </LinearLayout>
 
-            <!-- Email Card -->
+
             <LinearLayout
                 android:id="@+id/emailCard"
                 android:layout_width="match_parent"
@@ -106,7 +106,7 @@
                     android:layout_marginStart="12dp" />
             </LinearLayout>
 
-            <!-- Phone Card -->
+
             <LinearLayout
                 android:id="@+id/phoneCard"
                 android:layout_width="match_parent"
@@ -134,7 +134,7 @@
                     android:layout_marginStart="12dp" />
             </LinearLayout>
 
-            <!-- FAQ / Info Card -->
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

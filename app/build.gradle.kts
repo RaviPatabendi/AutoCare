@@ -41,52 +41,56 @@ android {
         viewBinding = true
 }
 
-dependencies {
+    }
 
-    // --- Core Android dependencies ---
+dependencies {
+    // Core Android
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.play.services.maps)
+    implementation(libs.play.services.location)
 
-    // --- Firebase dependencies (using BoM for version control) ---
+    // Firebase (BoM manages versions)
     implementation(platform("com.google.firebase:firebase-bom:33.4.0"))
-
-    // Firebase services
     implementation("com.google.firebase:firebase-auth-ktx")
-    implementation("com.google.firebase:firebase-database-ktx")
     implementation("com.google.firebase:firebase-firestore-ktx")
+    implementation("com.google.firebase:firebase-storage-ktx")
+    implementation("com.google.firebase:firebase-database-ktx")
 
-    // --- Supabase dependencies ---
+    // Supabase
     implementation("io.github.jan-tennert.supabase:storage-kt:2.0.0")
     implementation("io.github.jan-tennert.supabase:realtime-kt:2.0.0")
 
-    // --- Ktor (used by Supabase) ---
+    // Ktor
     implementation("io.ktor:ktor-client-android:2.3.7")
     implementation("io.ktor:ktor-client-core:2.3.7")
     implementation("io.ktor:ktor-utils:2.3.7")
 
-    // --- Coil (Image loading) ---
+    // Image loading
     implementation("io.coil-kt:coil:2.4.0")
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+    implementation(libs.androidx.ui.text)
+    kapt("com.github.bumptech.glide:compiler:4.16.0")
 
-    // --- AndroidX Credentials (for Google Sign-In or similar auth) ---
+    // RecyclerView & CardView
+    implementation("androidx.recyclerview:recyclerview:1.3.0")
+    implementation("androidx.cardview:cardview:1.0.0")
+
+    // AndroidX Credentials (Google Sign-In)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
-    implementation(libs.firebase.firestore)
 
-    // Glide for image loading
-    implementation("com.github.bumptech.glide:glide:4.16.0")
-    kapt("com.github.bumptech.glide:compiler:4.16.0")
-
-
-    // --- Testing dependencies ---
+    // Testing
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-}}
-dependencies {
-    implementation(libs.play.services.location)
+
+    implementation("com.itextpdf:itext7-core:7.2.5")
+// For PDF generation
+    implementation("com.google.android.material:material:1.10.0")
 }
+

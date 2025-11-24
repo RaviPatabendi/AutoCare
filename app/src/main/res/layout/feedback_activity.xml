@@ -18,7 +18,7 @@
             android:textColor="#FFFFFF"
             android:textStyle="bold"/>
 
-        <!-- Mechanic Dropdown -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
             android:layout_height="50dp"
             android:background="@drawable/rounded_bg" />
 
-        <!-- Service Type -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -50,7 +50,7 @@
             android:textColorHint="#777"
             android:background="@drawable/rounded_bg"/>
 
-        <!-- Rating -->
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -65,7 +65,7 @@
             android:numStars="5"
             android:stepSize="1"/>
 
-        <!-- Feedback -->
+
         <EditText
             android:id="@+id/etFeedback"
             android:layout_width="match_parent"
@@ -78,7 +78,7 @@
             android:background="@drawable/rounded_bg"
             android:layout_marginTop="20dp"/>
 
-        <!-- Submit Button -->
+
         <Button
             android:id="@+id/btnSubmit"
             android:layout_width="match_parent"

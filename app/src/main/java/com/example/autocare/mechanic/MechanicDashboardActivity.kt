@@ -3,9 +3,9 @@ package com.example.autocare.mechanic
 import android.content.Intent
 import android.os.Bundle
 import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.example.autocare.R
 import com.google.firebase.auth.FirebaseAuth
@@ -13,55 +13,80 @@ import com.google.firebase.database.*
 
 class MechanicDashboardActivity : AppCompatActivity() {
 
-    private lateinit var recycler: RecyclerView
-    private lateinit var adapter: MechanicDashboardAdapter
-    private lateinit var imgProfile: ImageView   // profile image view
+    private lateinit var imgProfile: ImageView
+    private lateinit var txtName: TextView
+    private lateinit var txtEmail: TextView
+    private lateinit var txtStatus: TextView
+    private lateinit var cardMessages: LinearLayout
+    private lateinit var cardAddGarage: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_messages)
+        setContentView(R.layout.activity_mechanic)
 
-        recycler = findViewById(R.id.recyclerMessages)
-        recycler.layoutManager = LinearLayoutManager(this)
 
-        imgProfile = findViewById(R.id.imgmecProfile)
+        imgProfile = findViewById(R.id.imgProfile)
+        txtName = findViewById(R.id.txtName)
+        txtEmail = findViewById(R.id.txtEmail)
+        txtStatus = findViewById(R.id.txtStatus)
+        cardMessages = findViewById(R.id.cardMessages)
+        cardAddGarage = findViewById(R.id.cardAddGarage)
+
+
         imgProfile.setOnClickListener {
-            val intent = Intent(this, MechanicProfileActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, MechanicProfileActivity::class.java))
         }
 
-        loadMechanicProfileImage()  // 🔹 load profile image
 
-        val dataList = listOf(
-            MechanicDashboardModel("KM-2829  Gtr", "The check engine light is on", "08:43", R.drawable.ic_car),
-            MechanicDashboardModel("CAH-2525  Alto", "Hello", "Tue", R.drawable.ic_car),
-            MechanicDashboardModel("CCA-2545  BYD", "How much", "Sun", R.drawable.ic_car),
-            MechanicDashboardModel("KM-8798  Premio", "Okay no problem", "23 Mar", R.drawable.ic_car)
-        )
+        cardMessages.setOnClickListener {
+            startActivity(Intent(this, MechanicMessageActivity::class.java))
+        }
 
-        adapter = MechanicDashboardAdapter(dataList)
-        recycler.adapter = adapter
+
+        cardAddGarage.setOnClickListener {
+            startActivity(Intent(this, AddGarageActivity::class.java))
+        }
+
+
+        loadMechanicDetails()
     }
 
-    private fun loadMechanicProfileImage() {
-        val mechanicId = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        val dbRef = FirebaseDatabase.getInstance().getReference("mechanics").child(mechanicId)
+    private fun loadMechanicDetails() {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val dbRef = FirebaseDatabase.getInstance()
+            .getReference("mechanics")
+            .child(uid)
 
-        dbRef.addListenerForSingleValueEvent(object : ValueEventListener {
+        dbRef.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                val profileUrl = snapshot.child("profileImageUrl").getValue(String::class.java)
-                if (!profileUrl.isNullOrEmpty()) {
-                    Glide.with(this@MechanicDashboardActivity)
-                        .load(profileUrl)
-                        .circleCrop()  // make it circular
-                        .placeholder(R.drawable.ic_user_avatar)  // default placeholder
-                        .into(imgProfile)
+                val name = snapshot.child("name").value?.toString() ?: "Mechanic"
+                val email = snapshot.child("email").value?.toString() ?: "email not set"
+                val imgUrl = snapshot.child("profileImageUrl").value?.toString()
+                val isAvailable = snapshot.child("availability").getValue(Boolean::class.java) ?: false
+
+
+                txtName.text = name
+                txtEmail.text = email
+
+
+                if (isAvailable) {
+                    txtStatus.text = "Online"
+                    txtStatus.setTextColor(getColor(R.color.green)) // define green in colors.xml
+                } else {
+                    txtStatus.text = "Offline"
+                    txtStatus.setTextColor(getColor(R.color.red)) // define red in colors.xml
                 }
+
+
+                Glide.with(this@MechanicDashboardActivity)
+                    .load(imgUrl)
+                    .circleCrop()
+                    .placeholder(R.drawable.ic_user_avatar)
+                    .error(R.drawable.ic_user_avatar)
+                    .into(imgProfile)
             }
 
-            override fun onCancelled(error: DatabaseError) {
-                // optional: log error
-            }
+            override fun onCancelled(error: DatabaseError) {}
         })
     }
 }
