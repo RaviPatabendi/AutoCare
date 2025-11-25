@@ -7,34 +7,27 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import com.example.autocare.R
 
-data class MechanicMessageModel(
-    val vehicle: String,
-    val lastMsg: String,
-    val time: String
-)
+class MechanicMessageAdapter(private val messages: List<MechanicMessageModel>) :
+    RecyclerView.Adapter<MechanicMessageAdapter.MessageViewHolder>() {
 
-class MechanicMessageAdapter(
-    private val list: List<MechanicMessageModel>
-) : RecyclerView.Adapter<MechanicMessageAdapter.ViewHolder>() {
-
-    inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val tvVehicle: TextView = view.findViewById(R.id.txtVehicle)
-        val tvMessage: TextView = view.findViewById(R.id.txtMessage)
-        val tvTime: TextView = view.findViewById(R.id.txtTime)
+    class MessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val tvTitle: TextView = itemView.findViewById(R.id.tvTitle)
+        val tvLastMessage: TextView = itemView.findViewById(R.id.tvLastMessage)
+        val tvTime: TextView = itemView.findViewById(R.id.tvTime)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MessageViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_message, parent, false)
-        return ViewHolder(view)
+            .inflate(R.layout.item_mechanic_message, parent, false)
+        return MessageViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = list[position]
-        holder.tvVehicle.text = item.vehicle
-        holder.tvMessage.text = item.lastMsg
+    override fun onBindViewHolder(holder: MessageViewHolder, position: Int) {
+        val item = messages[position]
+        holder.tvTitle.text = item.title
+        holder.tvLastMessage.text = item.lastMessage
         holder.tvTime.text = item.time
     }
 
-    override fun getItemCount(): Int = list.size
+    override fun getItemCount(): Int = messages.size
 }

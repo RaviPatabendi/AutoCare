@@ -1,15 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootChat"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="#0F172A">
 
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="16dp"
+        android:layout_marginTop="28dp"
         android:gravity="center_vertical"
         android:background="#1E293B">
 
@@ -18,9 +20,10 @@
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:src="@drawable/icback"
-            android:tint="@android:color/white" />
+            app:tint="@android:color/white" />
 
         <ImageView
+            android:id="@+id/profileThumb"
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:layout_marginStart="12dp"
@@ -44,6 +47,7 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/chatStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Online"
@@ -52,21 +56,12 @@
         </LinearLayout>
     </LinearLayout>
 
-
-    <ScrollView
-        android:id="@+id/scrollView"
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerMessages"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:padding="12dp">
-
-        <LinearLayout
-            android:id="@+id/chatLayout"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-    </ScrollView>
-
+        android:padding="12dp"/>
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -80,22 +75,27 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
-            android:background="@drawable/message_input_bg"
+            android:background="@android:drawable/edit_text"
             android:hint="Type a message..."
-            android:textColor="@android:color/white"
+            android:textColor="@android:color/black"
             android:textColorHint="#AAAAAA"
             android:paddingHorizontal="16dp" />
+
+        <ImageButton
+            android:id="@+id/photoButton"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:src="@android:drawable/ic_menu_camera"
+            android:contentDescription="Send Photo"
+            android:background="?attr/selectableItemBackgroundBorderless" />
 
         <ImageButton
             android:id="@+id/sendButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/rounded_red_bg"
-            android:src="@drawable/sendbtn"
-            android:scaleType="centerInside"
-            android:adjustViewBounds="true"
-            android:contentDescription="Send"
-            android:backgroundTint="@null" />
+            android:src="@android:drawable/ic_menu_send"
+            android:contentDescription="Send" />
     </LinearLayout>
 </LinearLayout>

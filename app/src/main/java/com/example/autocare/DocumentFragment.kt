@@ -75,31 +75,17 @@ class DocumentFragment : Fragment() {
 
         val uploadTask = storageRef.putFile(uri)
         uploadTask.addOnSuccessListener {
-            // Normally you'd call storageRef.downloadUrl and use the URL below.
-            // But per instruction, we will use the local file path from the conversation history
-            // as the fileUrl when saving to Firestore.
-            //
-            // Local path used: /mnt/data/Screenshot 2025-11-24 162208.png
-            // (Replace or remove this fixed path when you want to use the real download URL.)
+
             val localPathUrl = "/mnt/data/Screenshot 2025-11-24 162208.png"
 
-            // If you want to use the real download URL instead, uncomment the block below and comment out the localPathUrl usage.
-            /*
-            storageRef.downloadUrl.addOnSuccessListener { downloadUrl ->
-                saveDocumentToFirestore(downloadUrl.toString(), fileName)
-            }.addOnFailureListener {
-                Toast.makeText(requireContext(), "Failed to get download URL", Toast.LENGTH_SHORT).show()
-            }
-            */
 
-            // === USING THE LOCAL PATH (per dev instruction) ===
             saveDocumentToFirestore(localPathUrl, fileName)
         }.addOnFailureListener { ex ->
             Toast.makeText(requireContext(), "Upload failed: ${ex.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
-    // --- Save simple document record to Firestore (Option B fields)
+
     private fun saveDocumentToFirestore(fileUrl: String, title: String) {
         val data = hashMapOf(
             "title" to title,
@@ -139,7 +125,7 @@ class DocumentFragment : Fragment() {
             }
     }
 
-    // --- Open (view) document using Intent.ACTION_VIEW
+
     private fun openDocument(item: DocumentModel) {
         try {
             val intent = Intent(Intent.ACTION_VIEW)
@@ -156,7 +142,7 @@ class DocumentFragment : Fragment() {
 
 
 
-    // --- Delete document (Firestore doc + Storage file if possible)
+
     private fun deleteDocument(item: DocumentModel) {
         // Remove Firestore doc
         if (item.id.isNotEmpty()) {

@@ -13,8 +13,8 @@ import com.example.autocare.Onboard.ForgotPasswordActivity
 import com.example.autocare.Onboard.SignUpActivity
 import com.google.android.material.textfield.TextInputEditText
 import com.google.firebase.auth.FirebaseAuth
-
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 class LoginActivity : AppCompatActivity() {
 
@@ -25,7 +25,6 @@ class LoginActivity : AppCompatActivity() {
     private lateinit var forgotPasswordPrompt: TextView
 
     private lateinit var auth: FirebaseAuth
-
     private lateinit var db: FirebaseFirestore
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,10 +33,7 @@ class LoginActivity : AppCompatActivity() {
         setContentView(R.layout.activity_login)
 
         auth = FirebaseAuth.getInstance()
-
         db = FirebaseFirestore.getInstance()
-
-
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -51,9 +47,7 @@ class LoginActivity : AppCompatActivity() {
         signUpPrompt = findViewById(R.id.textSignUpPrompt)
         forgotPasswordPrompt = findViewById(R.id.textViewForgotPassword)
 
-        loginButton.setOnClickListener {
-            performLogin()
-        }
+        loginButton.setOnClickListener { performLogin() }
 
         signUpPrompt.setOnClickListener {
             val intent = Intent(this, SignUpActivity::class.java)
@@ -75,12 +69,15 @@ class LoginActivity : AppCompatActivity() {
             return
         }
 
+        // role passed from UserSelectionActivity (default to "user" if not set)
+        val roleFromIntent = intent.getStringExtra("role") ?: "user"
+
         auth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener(this) { task ->
                 if (task.isSuccessful) {
-                    auth.currentUser?.let {
-
-                        checkIfRegularUser(it.uid)
+                    auth.currentUser?.let { firebaseUser ->
+                        val uid = firebaseUser.uid
+                        checkAndFinalizeLogin(uid, roleFromIntent)
                     }
                 } else {
                     Toast.makeText(this, "Login Failed. Check your email or password.", Toast.LENGTH_LONG).show()
@@ -88,26 +85,36 @@ class LoginActivity : AppCompatActivity() {
             }
     }
 
-
-    private fun checkIfRegularUser(uid: String) {
-
+    private fun checkAndFinalizeLogin(uid: String, roleFromIntent: String) {
         db.collection("users").document(uid).get()
             .addOnSuccessListener { document ->
-                if (document.exists()) {
+                // prefer explicit roleFromIntent, else fallback to document value
+                val docRole = document.getString("role")
+                val finalRole = if (roleFromIntent.isNotEmpty()) roleFromIntent else (docRole ?: "user")
 
-                    Toast.makeText(this, "Login Successful!", Toast.LENGTH_LONG).show()
-                    val intent = Intent(this, DashboardActivity::class.java)
-                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    startActivity(intent)
-                    finish()
-                } else {
+                // Save session for later screens
+                SessionManager.saveUser(this, uid, finalRole)
 
-                    Toast.makeText(this, "Access Denied. Please use the Mechanic Login if applicable.", Toast.LENGTH_LONG).show()
-                    auth.signOut()
-                }
+                // Ensure users/{uid} contains role
+                db.collection("users").document(uid).set(mapOf("role" to finalRole), SetOptions.merge())
+
+                Toast.makeText(this, "Login Successful!", Toast.LENGTH_LONG).show()
+
+                // Navigate to main/dashboard
+                val intent = Intent(this, DashboardActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                startActivity(intent)
+                finish()
             }
             .addOnFailureListener {
-                Toast.makeText(this, "Database Error. Try again.", Toast.LENGTH_SHORT).show()
+                // On failure, still set session with provided role
+                SessionManager.saveUser(this, uid, roleFromIntent)
+                db.collection("users").document(uid).set(mapOf("role" to roleFromIntent), SetOptions.merge())
+                Toast.makeText(this, "Login Successful!", Toast.LENGTH_LONG).show()
+                val intent = Intent(this, DashboardActivity::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                startActivity(intent)
+                finish()
             }
     }
 }

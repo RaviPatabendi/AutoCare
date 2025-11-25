@@ -7,17 +7,17 @@
 
     <!-- Circle -->
     <path
-        android:fillColor="#000000"
+        android:fillColor="#FFFFFF"
         android:pathData="M11.5,1.5A10,10 0 1,0 21.5,11.5A10,10 0 0,0 11.5,1.5Z"
         android:fillAlpha="0.0"
-        android:strokeColor="#000000"
+        android:strokeColor="#FFFFFF"
         android:strokeWidth="0.5" />
 
     <!-- Larger Left Arrow -->
     <path
-        android:fillColor="#000000"
+        android:fillColor="#FFFFFF"
         android:pathData="M14,7L9,11.5L14,16"
-        android:strokeColor="#000000"
+        android:strokeColor="#FFFFFF"
         android:strokeWidth="1.5"
         android:fillAlpha="0.0"
         android:strokeLineCap="round"

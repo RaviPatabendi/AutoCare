@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1E293B"
+    android:padding="16dp"
+    android:orientation="vertical"
+    android:layout_marginBottom="10dp"
+    android:gravity="center_vertical"
+    android:layout_margin="6dp"
+    android:clipToOutline="true">
+
+    <TextView
+        android:id="@+id/tvTitle"
+        android:text="Vehicle Title"
+        android:textSize="17sp"
+        android:textColor="#FFFFFF"
+        android:textStyle="bold"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvLastMessage"
+        android:text="Last message preview..."
+        android:textSize="14sp"
+        android:textColor="#CBD5E1"
+        android:layout_marginTop="4dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+    <TextView
+        android:id="@+id/tvTime"
+        android:text="08:45"
+        android:textSize="12sp"
+        android:textColor="#94A3B8"
+        android:layout_marginTop="4dp"
+        android:gravity="end"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</LinearLayout>

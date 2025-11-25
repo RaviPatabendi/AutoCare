@@ -18,7 +18,6 @@ class MechanicMessageActivity : AppCompatActivity() {
         recyclerView = findViewById(R.id.recyclerMessages)
         recyclerView.layoutManager = LinearLayoutManager(this)
 
-
         val messageList = listOf(
             MechanicMessageModel("KM-2829 Gtr", "The check engine light is on", "08:43"),
             MechanicMessageModel("CAH-2525 Alto", "Hello", "Tue"),

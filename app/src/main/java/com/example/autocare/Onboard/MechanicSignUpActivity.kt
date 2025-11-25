@@ -81,7 +81,7 @@ class MechanicSignUpActivity : AppCompatActivity() {
         }
 
         selectLocationButton.setOnClickListener {
-            val intent = Intent(this, MapPickerActivity::class.java) // 🛑 MapPickerActivity
+            val intent = Intent(this, MapPickerActivity::class.java)
             locationPickerLauncher.launch(intent)
         }
 
@@ -89,7 +89,7 @@ class MechanicSignUpActivity : AppCompatActivity() {
         locationEditText.isFocusable = false
 
         loginLink.setOnClickListener {
-            val intent = Intent(this, MechanicLoginActivity::class.java) // 🛑 MechanicLoginActivity
+            val intent = Intent(this, MechanicLoginActivity::class.java)
             startActivity(intent)
             finish()
         }

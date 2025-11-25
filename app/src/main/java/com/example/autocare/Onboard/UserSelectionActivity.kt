@@ -10,7 +10,6 @@ import androidx.core.view.WindowInsetsCompat
 import com.example.autocare.LoginActivity
 import com.example.autocare.R
 
-
 class UserSelectionActivity : AppCompatActivity() {
 
     private lateinit var buttonUser: Button
@@ -30,15 +29,16 @@ class UserSelectionActivity : AppCompatActivity() {
         buttonUser = findViewById(R.id.buttonUser)
         buttonMechanic = findViewById(R.id.buttonMechanic)
 
-
+        // pass role via intent extras to login activity
         buttonUser.setOnClickListener {
             val intent = Intent(this, LoginActivity::class.java)
+            intent.putExtra("role", "user")
             startActivity(intent)
         }
 
-
         buttonMechanic.setOnClickListener {
             val intent = Intent(this, MechanicLoginActivity::class.java)
+            intent.putExtra("role", "mechanic")
             startActivity(intent)
         }
     }

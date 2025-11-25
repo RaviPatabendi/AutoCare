@@ -17,10 +17,10 @@
         <ImageView
             android:id="@+id/btnBack"
             android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_height="match_parent"
+            android:contentDescription="Back"
             android:src="@drawable/icback"
-            android:tint="@android:color/white"
-            android:contentDescription="Back" />
+            map:tint="@android:color/white" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -54,3 +54,4 @@
         android:layout_marginTop="12dp"
         map:mapType="normal" />
 </LinearLayout>
+
